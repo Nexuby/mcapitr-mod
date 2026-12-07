@@ -27,6 +27,7 @@ import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.domain.repository.FavoritesRepository;
 import tr.mcapi.mod.domain.service.ServerDataService;
 import tr.mcapi.mod.fabric.integration.ServerActions;
+import tr.mcapi.mod.fabric.rendering.IconTextures;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.fabric.widget.HistoryChart;
 import tr.mcapi.mod.ui.DisplayFormat;
@@ -62,7 +63,9 @@ public final class ServerDetailScreen extends BrandedScreen {
 	private LoadState<ServerStatus> status;
 	private LoadState<ServerHistory> history;
 	private HistorySeries series;
+	private static final int ICON_SIZE = 24;
 	private Button refreshButton;
+	private Button compareButton;
 	private Button favoriteButton;
 	private int historyTop;
 
@@ -95,8 +98,8 @@ public final class ServerDetailScreen extends BrandedScreen {
 	@Override
 	protected void init() {
 		int gap = 4;
-		int buttonWidth = Math.min(104, (width - 20 - gap * 3) / 4);
-		int total = buttonWidth * 4 + gap * 3;
+		int buttonWidth = Math.min(100, (width - 20 - gap * 4) / 5);
+		int total = buttonWidth * 5 + gap * 4;
 		int x0 = width / 2 - total / 2;
 		int row2 = buttonRowY();
 		int row1 = row2 - ACTION_ROWS_HEIGHT;
@@ -111,15 +114,24 @@ public final class ServerDetailScreen extends BrandedScreen {
 			addToList.active = false;
 			join.setTooltip(Tooltip.create(Component.translatable("liveserverbrowser.action.bedrock_unsupported")));
 			addToList.setTooltip(Tooltip.create(Component.translatable("liveserverbrowser.action.bedrock_unsupported")));
+		} else if (minecraft.level != null) {
+			// Opened with the key while playing: vanilla's connect flow expects the player to leave the world first.
+			join.active = false;
+			join.setTooltip(Tooltip.create(Component.translatable("liveserverbrowser.action.join_in_world")));
 		}
 		favoriteButton = addRenderableWidget(Button.builder(favoriteLabel(), b -> toggleFavorite())
 				.bounds(x0 + 2 * (buttonWidth + gap), row1, buttonWidth, BUTTON_HEIGHT).build());
+		compareButton = addRenderableWidget(Button.builder(compareLabel(), b -> toggleCompare())
+				.bounds(x0 + 3 * (buttonWidth + gap), row1, buttonWidth, BUTTON_HEIGHT)
+				.tooltip(Tooltip.create(Component.translatable("liveserverbrowser.action.compare.tooltip",
+						tr.mcapi.mod.domain.service.CompareSet.MAX_SERVERS))).build());
 		addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.action.copy"), b -> {
 			ServerActions.copy(server.address());
 			ServerActions.toast(Component.translatable("liveserverbrowser.name"),
 					Component.translatable("liveserverbrowser.toast.copied", server.address().toDisplayString()));
-		}).bounds(x0 + 3 * (buttonWidth + gap), row1, buttonWidth, BUTTON_HEIGHT).build());
+		}).bounds(x0 + 4 * (buttonWidth + gap), row1, buttonWidth, BUTTON_HEIGHT).build());
 
+		x0 = width / 2 - (buttonWidth * 4 + gap * 3) / 2;
 		addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.action.diagnose"),
 						b -> minecraft.gui.setScreen(new DiagnosticsScreen(context, this, server)))
 				.bounds(x0, row2, buttonWidth, BUTTON_HEIGHT)
@@ -150,6 +162,22 @@ public final class ServerDetailScreen extends BrandedScreen {
 			loadHistory();
 		}
 		updateButtons();
+	}
+
+	private Component compareLabel() {
+		boolean added = context.services().compare().contains(server.address(), server.edition());
+		return Component.translatable(added ? "liveserverbrowser.action.uncompare" : "liveserverbrowser.action.compare");
+	}
+
+	private void toggleCompare() {
+		var compare = context.services().compare();
+		if (compare.contains(server.address(), server.edition())) {
+			compare.remove(server.address(), server.edition());
+		} else if (compare.add(server.address(), server.edition(), null) == tr.mcapi.mod.domain.service.CompareSet.AddResult.FULL) {
+			ServerActions.toast(Component.translatable("liveserverbrowser.name"),
+					Component.translatable("liveserverbrowser.compare.full", tr.mcapi.mod.domain.service.CompareSet.MAX_SERVERS));
+		}
+		compareButton.setMessage(compareLabel());
 	}
 
 	private Component favoriteLabel() {
@@ -238,9 +266,17 @@ public final class ServerDetailScreen extends BrandedScreen {
 
 		extractBrandHeader(graphics);
 		int y = 22;
+		int textLeft = left;
+		int textWidth = infoWidth;
+		if (status instanceof LoadState.Loaded<ServerStatus> loaded && loaded.value().icon() != null
+				&& IconTextures.draw(graphics, loaded.value().icon(), left, y, ICON_SIZE)) {
+			textLeft = left + ICON_SIZE + 5;
+			textWidth = infoWidth - ICON_SIZE - 5;
+		}
 		y = drawLine(graphics, Component.translatable("liveserverbrowser.detail.edition", UiText.edition(server.edition())),
-				left, y, infoWidth, UiText.GRAY);
-		y = drawStatus(graphics, locale, now, left, infoWidth, y);
+				textLeft, y, textWidth, UiText.GRAY);
+		y = drawStatus(graphics, locale, now, textLeft, textWidth, y);
+		y = Math.max(y, textLeft == left ? y : 22 + ICON_SIZE + 2);
 		int historyLeft = split ? left + infoWidth + 12 : left;
 		historyTop = split ? 25 : y + 4;
 		for (Button button : periodButtons.values()) {

@@ -8,6 +8,7 @@ import java.util.Locale;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
@@ -15,6 +16,7 @@ import tr.mcapi.mod.domain.model.Availability;
 import tr.mcapi.mod.domain.model.Favorite;
 import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.domain.repository.FavoritesRepository;
+import tr.mcapi.mod.fabric.integration.ServerActions;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.fabric.widget.ServerRowList;
 
@@ -28,6 +30,7 @@ public final class FavoritesScreen extends TabbedScreen {
 	private final ServerRowList list = new ServerRowList();
 	private List<Favorite> favorites = List.of();
 	private Button openButton;
+	private Button notifyButton;
 	private Button upButton;
 	private Button downButton;
 	private Button removeButton;
@@ -39,20 +42,24 @@ public final class FavoritesScreen extends TabbedScreen {
 	@Override
 	protected void initContent() {
 		int gap = 4;
-		int buttonWidth = Math.min(76, (width - 20 - gap * 4) / 5);
-		int total = buttonWidth * 5 + gap * 4;
+		int buttonWidth = Math.min(76, (width - 20 - gap * 5) / 6);
+		int total = buttonWidth * 6 + gap * 5;
 		int x = width / 2 - total / 2;
 		int y = buttonRowY();
 		openButton = addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.favorites.open"),
 				b -> openSelected()).bounds(x, y, buttonWidth, BUTTON_HEIGHT).build());
+		notifyButton = addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.favorites.notify"),
+				b -> toggleNotify()).bounds(x + (buttonWidth + gap), y, buttonWidth, BUTTON_HEIGHT)
+				.tooltip(Tooltip.create(Component.translatable("liveserverbrowser.favorites.notify.tooltip", FavoritesRepository.MAX_WATCHED)))
+				.build());
 		upButton = addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.favorites.up"),
-				b -> moveSelected(-1)).bounds(x + (buttonWidth + gap), y, buttonWidth, BUTTON_HEIGHT).build());
+				b -> moveSelected(-1)).bounds(x + 2 * (buttonWidth + gap), y, buttonWidth, BUTTON_HEIGHT).build());
 		downButton = addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.favorites.down"),
-				b -> moveSelected(1)).bounds(x + 2 * (buttonWidth + gap), y, buttonWidth, BUTTON_HEIGHT).build());
+				b -> moveSelected(1)).bounds(x + 3 * (buttonWidth + gap), y, buttonWidth, BUTTON_HEIGHT).build());
 		removeButton = addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.favorites.remove"),
-				b -> removeSelected()).bounds(x + 3 * (buttonWidth + gap), y, buttonWidth, BUTTON_HEIGHT).build());
+				b -> removeSelected()).bounds(x + 4 * (buttonWidth + gap), y, buttonWidth, BUTTON_HEIGHT).build());
 		addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.button.close"),
-				b -> onClose()).bounds(x + 4 * (buttonWidth + gap), y, buttonWidth, BUTTON_HEIGHT).build());
+				b -> onClose()).bounds(x + 5 * (buttonWidth + gap), y, buttonWidth, BUTTON_HEIGHT).build());
 		reload(list.selected());
 	}
 
@@ -62,7 +69,8 @@ public final class FavoritesScreen extends TabbedScreen {
 		List<ServerRowList.Row> rows = new ArrayList<>();
 		for (Favorite favorite : favorites) {
 			String second = favorite.address().toDisplayString() + "  |  "
-					+ Component.translatable("liveserverbrowser.favorites.added", UiText.relativeTime(favorite.addedAt(), Instant.now())).getString();
+					+ Component.translatable("liveserverbrowser.favorites.added", UiText.relativeTime(favorite.addedAt(), Instant.now())).getString()
+					+ (favorite.notifications() ? "  |  " + Component.translatable("liveserverbrowser.favorites.notify_on").getString() : "");
 			rows.add(new ServerRowList.Row(favorite.displayName(), UiText.edition(favorite.edition()), UiText.GRAY, second,
 					Component.translatable("liveserverbrowser.discover.row.tooltip", favorite.address().toDisplayString())));
 		}
@@ -75,6 +83,10 @@ public final class FavoritesScreen extends TabbedScreen {
 		int selected = list.selected();
 		boolean has = selected >= 0;
 		openButton.active = has;
+		notifyButton.active = has;
+		Favorite selectedFavorite = selectedFavorite();
+		notifyButton.setMessage(Component.translatable(selectedFavorite != null && selectedFavorite.notifications()
+				? "liveserverbrowser.favorites.notify_stop" : "liveserverbrowser.favorites.notify"));
 		removeButton.active = has;
 		upButton.active = has && selected > 0;
 		downButton.active = has && selected < favorites.size() - 1;
@@ -92,6 +104,22 @@ public final class FavoritesScreen extends TabbedScreen {
 					null, null, null, null, null, null);
 			minecraft.gui.setScreen(new ServerDetailScreen(context, this, summary));
 		}
+	}
+
+	private void toggleNotify() {
+		Favorite favorite = selectedFavorite();
+		if (favorite == null) {
+			return;
+		}
+		FavoritesRepository.NotifyResult result = context.services().favorites()
+				.setNotify(favorite.address(), favorite.edition(), !favorite.notifications());
+		Component title = Component.translatable("liveserverbrowser.name");
+		if (result == FavoritesRepository.NotifyResult.LIMIT) {
+			ServerActions.toast(title, Component.translatable("liveserverbrowser.favorites.notify_limit", FavoritesRepository.MAX_WATCHED));
+		} else if (result == FavoritesRepository.NotifyResult.ON && !context.services().settings().settings().notificationsEnabled()) {
+			ServerActions.toast(title, Component.translatable("liveserverbrowser.favorites.notify_disabled"));
+		}
+		reload(list.selected());
 	}
 
 	private void moveSelected(int delta) {

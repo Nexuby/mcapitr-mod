@@ -9,6 +9,7 @@ import java.util.Objects;
  * reason code), not an API failure.
  *
  * @param apiLatencyMs round trip measured by MCAPI.TR's probe, not by the player's client
+ * @param icon         the advertised favicon, or null when absent or rejected by {@link ServerIcon}
  */
 public record ServerStatus(
 		Availability availability,
@@ -21,7 +22,8 @@ public record ServerStatus(
 		String latencySource,
 		String reasonCode,
 		Instant observedAt,
-		Instant lastAttemptAt
+		Instant lastAttemptAt,
+		ServerIcon icon
 ) {
 	public ServerStatus {
 		Objects.requireNonNull(availability, "availability");

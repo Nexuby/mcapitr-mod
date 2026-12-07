@@ -28,15 +28,21 @@ import tr.mcapi.mod.validation.ServerAddress;
  * <p>Methods are synchronized; the list is small (at most {@link #MAX_FAVORITES}).
  */
 public final class FavoritesRepository {
-	public static final int SCHEMA_VERSION = 1;
+	/** 2 added {@code notify}; version 1 files are read with notifications off. */
+	public static final int SCHEMA_VERSION = 2;
 	public static final int MAX_FAVORITES = 100;
+	/** At most this many favorites can have notifications on (spec: 10 active watches). */
+	public static final int MAX_WATCHED = 10;
 
 	public enum AddResult { ADDED, DUPLICATE, FULL }
+
+	public enum NotifyResult { ON, OFF, LIMIT, MISSING }
 
 	private record FileDto(@SerializedName("schema_version") Integer schemaVersion, List<EntryDto> favorites) {
 	}
 
-	private record EntryDto(String address, String edition, String label, @SerializedName("added_at") String addedAt) {
+	private record EntryDto(String address, String edition, String label, @SerializedName("added_at") String addedAt,
+			@SerializedName("notify") Boolean notifyFlag) {
 	}
 
 	private final JsonFileStore store;
@@ -81,9 +87,13 @@ public final class FavoritesRepository {
 			recover("favorites file was written by a newer version");
 			return;
 		}
+		int watched = 0;
 		for (EntryDto entry : dto.favorites()) {
 			Favorite favorite = toFavorite(entry);
 			if (favorite != null && favorites.size() < MAX_FAVORITES && indexOf(favorite.key()) < 0) {
+				if (favorite.notifications() && ++watched > MAX_WATCHED) {
+					favorite = favorite.withNotifications(false);
+				}
 				favorites.add(favorite);
 			}
 		}
@@ -91,6 +101,29 @@ public final class FavoritesRepository {
 
 	public synchronized List<Favorite> list() {
 		return List.copyOf(favorites);
+	}
+
+	/** Favorites with notifications on, in list order. */
+	public synchronized List<Favorite> watched() {
+		return favorites.stream().filter(Favorite::notifications).toList();
+	}
+
+	/** Turns notifications on or off for one favorite; at most {@link #MAX_WATCHED} can be on. */
+	public synchronized NotifyResult setNotify(ServerAddress address, Edition edition, boolean notify) {
+		int index = indexOf(Favorite.key(address, edition));
+		if (index < 0) {
+			return NotifyResult.MISSING;
+		}
+		Favorite current = favorites.get(index);
+		if (current.notifications() == notify) {
+			return notify ? NotifyResult.ON : NotifyResult.OFF;
+		}
+		if (notify && watched().size() >= MAX_WATCHED) {
+			return NotifyResult.LIMIT;
+		}
+		favorites.set(index, current.withNotifications(notify));
+		saveLater();
+		return notify ? NotifyResult.ON : NotifyResult.OFF;
 	}
 
 	public synchronized boolean contains(ServerAddress address, Edition edition) {
@@ -166,7 +199,7 @@ public final class FavoritesRepository {
 		List<EntryDto> entries = new ArrayList<>(favorites.size());
 		for (Favorite favorite : favorites) {
 			entries.add(new EntryDto(favorite.address().toDisplayString(), favorite.edition().name().toLowerCase(java.util.Locale.ROOT),
-					favorite.label(), favorite.addedAt().toString()));
+					favorite.label(), favorite.addedAt().toString(), favorite.notifications() ? Boolean.TRUE : null));
 		}
 		return new FileDto(SCHEMA_VERSION, entries);
 	}
@@ -183,7 +216,7 @@ public final class FavoritesRepository {
 			} catch (java.time.format.DateTimeParseException e) {
 				addedAt = clock.instant();
 			}
-			return new Favorite(address, Edition.fromApi(entry.edition()), entry.label(), addedAt);
+			return new Favorite(address, Edition.fromApi(entry.edition()), entry.label(), addedAt, Boolean.TRUE.equals(entry.notifyFlag()));
 		} catch (InvalidServerAddressException | IllegalArgumentException e) {
 			return null;
 		}

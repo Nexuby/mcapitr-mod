@@ -5,9 +5,17 @@ import java.util.Objects;
 
 import tr.mcapi.mod.validation.ServerAddress;
 
-/** A server the player saved locally. Nothing about favorites is sent to MCAPI.TR except the address when viewed. */
-public record Favorite(ServerAddress address, Edition edition, String label, Instant addedAt) {
+/**
+ * A server the player saved locally. Nothing about favorites is sent to MCAPI.TR except the address when viewed or,
+ * with {@code notifications} set and notifications enabled, when its status is checked in the background.
+ */
+public record Favorite(ServerAddress address, Edition edition, String label, Instant addedAt, boolean notifications) {
 	public static final int MAX_LABEL_LENGTH = 32;
+
+	/** A favorite without status notifications. */
+	public Favorite(ServerAddress address, Edition edition, String label, Instant addedAt) {
+		this(address, edition, label, addedAt, false);
+	}
 
 	public Favorite {
 		Objects.requireNonNull(address, "address");
@@ -27,6 +35,10 @@ public record Favorite(ServerAddress address, Edition edition, String label, Ins
 	public static String key(ServerAddress address, Edition edition) {
 		Edition effective = edition == Edition.UNKNOWN ? Edition.JAVA : edition;
 		return effective.name() + "|" + address.toApiAddress(effective.defaultPort());
+	}
+
+	public Favorite withNotifications(boolean value) {
+		return new Favorite(address, edition, label, addedAt, value);
 	}
 
 	public String displayName() {

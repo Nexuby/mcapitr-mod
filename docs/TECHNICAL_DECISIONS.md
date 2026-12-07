@@ -174,21 +174,57 @@ Bugs found and fixed in that session:
 Known: on narrow layouts the history title cuts the time zone name ("Player history (local time, E…").
 
 ### Screens
-All screens share a tab bar (Overview / Discover / Trending / Favorites) and the MCAPI.TR footer.
+All screens share a tab bar (Overview / Discover / Trending / Favorites / Compare, plus Settings) and the MCAPI.TR footer.
 
 | Screen | API | Notes |
 |---|---|---|
 | Overview | `/stats`, `/trends` (first page) | Address box with Java/Bedrock toggle (port 19132 is always Bedrock; Bedrock without a port uses 19132). Private/local addresses are refused before any request. Platform totals, top 5 trends, favorites and servers opened in this session. |
 | Discover | `/servers?sort=players` | Unchanged behaviour, now on the shared paged list. |
 | Trending | `/trends?limit=25&page=` | API order and score are shown as given. `daily_growth` is labelled "Interest" (query interest, not players); `uptime_percentage` is shown as the online ratio of observations, never as uptime. |
-| Favorites | local only | `config/liveserverbrowser/favorites.json`, schema 1, at most 100, atomic writes on a single background thread; a corrupt or newer-schema file is renamed to `.corrupt-<epoch>` and the list starts empty. Reorder and remove. |
+| Favorites | local only | `config/liveserverbrowser/favorites.json`, schema 2 (1 + `notify`), at most 100, atomic writes on a single background thread; a corrupt or newer-schema file is renamed to `.corrupt-<epoch>` and the list starts empty. Reorder and remove. |
 | Server detail | `/status`, `/history` | Join (Java only, `ConnectScreen`), add to the vanilla server list (duplicates detected with default-port normalisation), favorite, copy address, diagnose, open on web, refresh, 24h/7d/30d history. |
 | Diagnostics | `/diagnostics/{address}?edition=` | Runs only when the player presses the button; local limit 4/minute (API: 6/minute). Step and code texts are the site's own `lib/insightsCopy.js` texts in all four languages, with the scope note that the check runs from MCAPI.TR's probe location only. |
 
-Languages: `en_us`, `tr_tr`, `de_de`, `es_es` (186 keys each; `TranslationParityTest` checks every used key and
+Languages: `en_us`, `tr_tr`, `de_de`, `es_es` (290 keys each since the second part; `TranslationParityTest` checks every used key and
 equal key sets). Cache TTLs added: trends 5 min, stats 10 min, diagnostics 60 s.
 
+### Second part (2026-12-07)
+
+| Feature | Where | Notes |
+|---|---|---|
+| Settings | `config/ModSettings`, `config/SettingsRepository`, `screen/SettingsScreen` | `config/liveserverbrowser/config.json`, schema 1. Missing keys use defaults, numbers are clamped (interval 120–900 s, HUD scale 50–150 %, opacity 0–100 %), unknown enum values fall back; invalid JSON or a newer schema is renamed to `.corrupt-<epoch>`. Sections: General (buttons, clear cache, reset, key and fixed network limits), Notifications, HUD, Privacy (play history), About. The folder stays `config/liveserverbrowser/` (the spec's `config/mcapitr/` predates the rename). |
+| Key binding | `bootstrap/McapiClientMod` | `key.liveserverbrowser.open`, own category, **unbound by default** to avoid clashes. Opened in a world, the root screen is the game; Join is disabled there (tooltip) because vanilla's connect flow expects the player to leave first. |
+| Disconnect diagnosis | `integration/DisconnectScreenIntegration`, `mixin/ConnectScreenMixin`, `integration/LastServer` | The only mixin: `@Inject(HEAD)` into static `ConnectScreen.startConnecting`, read-only, to remember the address (Fabric has no event for a failed connection attempt and `getCurrentServer()` is null on the disconnect screen). LAN and Realms entries are not kept. The button only opens the diagnostics screen; the check runs when the player presses Run. Private addresses get no button. |
+| Notifications | `domain/service/StatusChangeDetector`, `integration/NotificationPoller`, favorites schema 2 (`notify`) | Off by default; per-favorite flag, at most 10. Every interval (min 120 s) one round of `/status` calls through the shared 60 s cache; a new round starts only after the previous finished. First answer is a baseline; stale-if-error, STALE and UNKNOWN answers are ignored; 10-minute cooldown per server. Offline confirmation is MCAPI.TR's (3 probes). Uses single `/status` calls, not `/status/bulk`: the transport is GET-only and 10 calls per 2 minutes is 5/min of the 30/min budget. A player-count threshold is **not** implemented. |
+| HUD | `hud/ServerHud` (Fabric `HudElementRegistry.addLast`) | Off by default. Address (follows vanilla's *hide server address*), tab-list player count, own latency from `PlayerInfo`, session time. No API requests. Hidden in singleplayer and with F3 open. Position, scale, background opacity, per-line toggles. |
+| Play history | `domain/repository/SessionHistoryRepository`, `integration/PlaySessionTracker` | Off by default; `sessions.json`, last 50 sessions, totals for 100 servers, sessions under 5 s dropped. Only address + times; no name/UUID. Clear button with confirmation. |
+| Compare | `domain/service/CompareSet` (in memory, 2–5), `screen/CompareScreen` (5th tab) | `/status` + `/history?period=24h` per server through the cache. Missing values show "-". Chart: average players, five fixed colours matching the header swatches, gaps where buckets are missing. Header click opens the server, "x" removes it. |
+| Server icons | `domain/model/ServerIcon`, `rendering/IconTextures` | `favicon` from `/status` (no extra request). Checked before Minecraft sees it: PNG data URL, ≤ 64 KB text, PNG signature, IHDR size ≤ 128×128. Decoded by `NativeImage` on the render thread (64×64), at most 32 textures, LRU release; a broken image is not retried. Shown on the server page only (list endpoints do not return favicons). |
+| CI | `.github/workflows/ci.yml`, `release.yml` | Wrapper validation, Temurin 25, Gradle cache, `./gradlew build`, JAR artifact. Release: tag `v*` or manual, SHA256SUMS, **draft** GitHub release; no Modrinth/CurseForge upload. |
+| Docs | `CHANGELOG.md`, `docs/RELEASE.md`, `docs/PROJECT_DESCRIPTION.md` | |
+
 ### Still not done
-Compare, notifications, HUD, session tracking, settings screen/config, keybinding, server icons,
-diagnostics from the disconnect screen, CI/CD, CHANGELOG and Modrinth/CurseForge texts, and the untested
-items listed above.
+
+- Player-count threshold notifications; `/status/bulk` (needs POST in the transport).
+- Mod Menu integration (settings are reachable from every tab instead).
+- Icons in list rows (the list endpoints have no favicon); icon disk cache.
+- Docs from the spec not written: ARCHITECTURE, API_INTEGRATION, PERFORMANCE, TESTING, COMPATIBILITY,
+  BACKEND_REQUIREMENTS (much of it is in this file).
+- The untested items listed above, and the in-game checks listed as not tried below.
+
+### Second part: in-game test (2026-12-07, dev client, Turkish)
+
+`./gradlew build`: 162 tests, 0 failures.
+
+Tried and working: the Compare tab and Settings button on every tab; all five settings sections (toggles save to
+`config.json` at once); the Notify toggle on Favorites (row shows "bildirim açık", `favorites.json` gets
+`"notify": true`); the server icon on the server page; Compare with a Java and a Bedrock server (table and two
+coloured lines, gaps visible); the disconnect-screen button after a direct connect to a non-existent
+`*.mcapi.tr` name, then Run on the diagnostics screen (DNS warning, SRV/connection skipped); the key binding (set
+to B in the dev `options.txt`) opens the browser inside a singleplayer world, Join is disabled there with the
+tooltip, Escape returns to the game. Fixed after the test: the label column of Compare was too narrow, and long
+"remove from comparison" button texts were shortened.
+
+Not tried: a notification toast (needs a watched server to change state), the HUD and play history (both need a
+multiplayer server and the dev account was not connected to third-party servers), the Compare label fix on
+screen, de_de/es_es for the new texts, the Controls screen entry of the key binding, other window sizes.

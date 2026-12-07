@@ -12,7 +12,10 @@ import java.util.function.Consumer;
 import tr.mcapi.mod.api.client.McapiApiClient;
 import tr.mcapi.mod.api.endpoint.ApiEndpoints;
 import tr.mcapi.mod.config.ApiClientSettings;
+import tr.mcapi.mod.config.SettingsRepository;
 import tr.mcapi.mod.domain.repository.FavoritesRepository;
+import tr.mcapi.mod.domain.repository.SessionHistoryRepository;
+import tr.mcapi.mod.domain.service.CompareSet;
 import tr.mcapi.mod.domain.service.RecentServers;
 import tr.mcapi.mod.domain.service.ServerDataService;
 import tr.mcapi.mod.infrastructure.http.HttpTransport;
@@ -20,14 +23,17 @@ import tr.mcapi.mod.infrastructure.ratelimit.TokenBucketRateLimiter;
 import tr.mcapi.mod.infrastructure.storage.JsonFileStore;
 
 /**
- * Wires the platform-independent services together. Creating it sends no request; it reads the favorites file
- * once (a few KB) on the calling thread.
+ * Wires the platform-independent services together. Creating it sends no request; it reads the settings,
+ * favorites and session files once (a few KB each) on the calling thread.
  */
 public final class McapiServices implements AutoCloseable {
 	private final HttpTransport transport;
 	private final ServerDataService serverData;
 	private final FavoritesRepository favorites;
 	private final RecentServers recent = new RecentServers();
+	private final CompareSet compare = new CompareSet();
+	private final SettingsRepository settings;
+	private final SessionHistoryRepository sessions;
 	private final ExecutorService ioExecutor;
 
 	public McapiServices(ApiClientSettings settings, String userAgent, Clock clock, Path configDir, Consumer<String> warn) {
@@ -44,6 +50,10 @@ public final class McapiServices implements AutoCloseable {
 		});
 		this.favorites = new FavoritesRepository(new JsonFileStore(configDir.resolve("favorites.json"), clock), ioExecutor, clock, warn);
 		this.favorites.load();
+		this.settings = new SettingsRepository(new JsonFileStore(configDir.resolve("config.json"), clock), ioExecutor, warn);
+		this.settings.load();
+		this.sessions = new SessionHistoryRepository(new JsonFileStore(configDir.resolve("sessions.json"), clock), ioExecutor, clock, warn);
+		this.sessions.load();
 	}
 
 	public ServerDataService serverData() {
@@ -56,6 +66,18 @@ public final class McapiServices implements AutoCloseable {
 
 	public RecentServers recent() {
 		return recent;
+	}
+
+	public CompareSet compare() {
+		return compare;
+	}
+
+	public SettingsRepository settings() {
+		return settings;
+	}
+
+	public SessionHistoryRepository sessions() {
+		return sessions;
 	}
 
 	/** Cancels queued requests, shuts down the HTTP client and waits briefly for pending file writes. */

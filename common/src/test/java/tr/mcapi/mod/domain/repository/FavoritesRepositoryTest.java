@@ -120,4 +120,36 @@ class FavoritesRepositoryTest {
 		assertEquals(1, list.size(), "private address, missing address and duplicate are dropped");
 		assertEquals(clock.instant(), list.get(0).addedAt());
 	}
+
+	@Test
+	void notifyFlagPersistsAndIsLimited() throws Exception {
+		FavoritesRepository repo = repository();
+		for (int i = 0; i < FavoritesRepository.MAX_WATCHED + 1; i++) {
+			repo.add(ServerAddress.parse("s" + i + ".example.net"), Edition.JAVA, null);
+		}
+		for (int i = 0; i < FavoritesRepository.MAX_WATCHED; i++) {
+			assertEquals(FavoritesRepository.NotifyResult.ON, repo.setNotify(ServerAddress.parse("s" + i + ".example.net"), Edition.JAVA, true));
+		}
+		ServerAddress last = ServerAddress.parse("s" + FavoritesRepository.MAX_WATCHED + ".example.net");
+		assertEquals(FavoritesRepository.NotifyResult.LIMIT, repo.setNotify(last, Edition.JAVA, true));
+		assertEquals(FavoritesRepository.NotifyResult.OFF, repo.setNotify(ServerAddress.parse("s0.example.net"), Edition.JAVA, false));
+		assertEquals(FavoritesRepository.NotifyResult.ON, repo.setNotify(last, Edition.JAVA, true));
+		assertEquals(FavoritesRepository.NotifyResult.MISSING, repo.setNotify(ServerAddress.parse("none.example.net"), Edition.JAVA, true));
+
+		FavoritesRepository reloaded = repository();
+		assertEquals(FavoritesRepository.MAX_WATCHED, reloaded.watched().size());
+		assertFalse(reloaded.list().get(0).notifications());
+		assertTrue(reloaded.list().get(FavoritesRepository.MAX_WATCHED).notifications());
+	}
+
+	@Test
+	void schemaOneFileLoadsWithNotificationsOff() throws Exception {
+		Files.writeString(dir.resolve("favorites.json"),
+				"{\"schema_version\":1,\"favorites\":[{\"address\":\"play.example.net\",\"edition\":\"java\"}]}",
+				StandardCharsets.UTF_8);
+		FavoritesRepository repo = repository();
+		assertEquals(1, repo.list().size());
+		assertFalse(repo.list().get(0).notifications());
+		assertTrue(repo.watched().isEmpty());
+	}
 }

@@ -31,6 +31,7 @@ import tr.mcapi.mod.domain.model.HistoryPeriod;
 import tr.mcapi.mod.domain.model.HistoryPoint;
 import tr.mcapi.mod.domain.model.HistorySummary;
 import tr.mcapi.mod.domain.model.ServerHistory;
+import tr.mcapi.mod.domain.model.ServerIcon;
 import tr.mcapi.mod.domain.model.ServerStatus;
 import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.domain.model.TrendPage;
@@ -116,7 +117,8 @@ public final class DtoMapper {
 				hasLiveFields ? cleanText(dto.latencySource()) : null,
 				cleanText(dto.reasonCode()),
 				parseInstant(dto.observedAt()),
-				parseInstant(dto.lastAttemptAt()));
+				parseInstant(dto.lastAttemptAt()),
+				hasLiveFields ? ServerIcon.fromDataUrl(dto.favicon()).orElse(null) : null);
 	}
 
 	public static ServerHistory toServerHistory(HistoryResponseDto dto, HistoryPeriod period) {

@@ -8,15 +8,16 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
 /**
- * A top-level browser page with the tab bar (Overview, Discover, Trending, Favorites). Switching tabs replaces
- * the screen; closing any tab returns to the screen the browser was opened from.
+ * A top-level browser page with the tab bar (Overview, Discover, Trending, Favorites, Compare) and a Settings
+ * button. Switching tabs replaces the screen; closing any tab returns to the screen the browser was opened from.
  */
 public abstract class TabbedScreen extends BrandedScreen {
 	public enum Tab {
 		OVERVIEW("overview", OverviewScreen::new),
 		DISCOVER("discover", DiscoverScreen::new),
 		TRENDING("trending", TrendingScreen::new),
-		FAVORITES("favorites", FavoritesScreen::new);
+		FAVORITES("favorites", FavoritesScreen::new),
+		COMPARE("compare", CompareScreen::new);
 
 		private final String id;
 		private final Function<BrowserContext, TabbedScreen> factory;
@@ -64,6 +65,12 @@ public abstract class TabbedScreen extends BrandedScreen {
 			button.active = other != tab;
 			x += tabWidth + gap;
 		}
+		Component settings = Component.translatable("liveserverbrowser.settings.button");
+		int settingsWidth = font.width(settings) + 12;
+		addRenderableWidget(Button.builder(settings, pressed -> minecraft.gui.setScreen(new SettingsScreen(context, this)))
+				.bounds(width - settingsWidth - 4, 2, settingsWidth, 16)
+				.tooltip(Tooltip.create(Component.translatable("liveserverbrowser.settings.button.tooltip")))
+				.build());
 		initContent();
 	}
 

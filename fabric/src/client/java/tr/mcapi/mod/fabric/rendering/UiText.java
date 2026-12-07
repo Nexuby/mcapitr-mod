@@ -89,6 +89,14 @@ public final class UiText {
 		return Component.translatable(key, relative.value());
 	}
 
+	/** Play time such as "2 h 15 min" or "45 min" (under a minute shows as "0 min"). */
+	public static Component duration(Duration duration) {
+		long minutes = Math.max(0, duration.toMinutes());
+		return minutes >= 60
+				? Component.translatable("liveserverbrowser.time.hours_minutes", minutes / 60, minutes % 60)
+				: Component.translatable("liveserverbrowser.time.minutes", minutes);
+	}
+
 	public static Component percent(double value, Locale locale) {
 		return Component.translatable("liveserverbrowser.format.percent", DisplayFormat.oneDecimal(value, locale));
 	}

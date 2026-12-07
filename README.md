@@ -8,16 +8,25 @@ key are needed.
 
 ## Features
 
-Press **Server Browser** in the top-right corner of the multiplayer screen.
+Press **Server Browser** in the top-right corner of the multiplayer screen, or set a key for
+*Open Live Server Browser* in Options > Controls > Key Binds (unbound by default).
 
 - **Overview**: look up any Java or Bedrock address, platform totals, the top trending servers, your favorites
   and the servers you opened in this session.
 - **Discover**: servers from the MCAPI.TR catalog, most players first.
 - **Trending**: the MCAPI.TR trend ranking, with score and query interest.
 - **Favorites**: servers you saved, stored only on your computer.
-- **Server details**: status, players, version, MOTD, and a 24-hour, 7-day or 30-day player history chart.
-  Join or add the server to your vanilla server list (Java), copy the address, or open its page on mcapi.tr.
-- **Connection check**: DNS, SRV, network connection and Minecraft status response, checked from MCAPI.TR.
+- **Compare**: 2 to 5 servers side by side, with one colour per server in a 24-hour player chart.
+- **Server details**: icon, status, players, version, MOTD, and a 24-hour, 7-day or 30-day player history chart.
+  Join or add the server to your vanilla server list (Java), copy the address, add it to Compare, or open its
+  page on mcapi.tr.
+- **Connection check**: DNS, SRV, network connection and Minecraft status response, checked from MCAPI.TR. Also
+  offered on the disconnect screen for the server you tried to join.
+- **Settings** (top-right of every tab). Off by default:
+  - **Notifications**: a toast when a favorite marked with *Notify* comes online or goes offline (up to 10
+    servers, checked every 2 to 15 minutes while the game runs).
+  - **HUD**: address, players in the tab list, your ping and session time, from your own client only.
+  - **Play history**: when you joined and left servers and the total time per server.
 
 Languages: English, Turkish, German and Spanish.
 
@@ -54,7 +63,11 @@ The mod runs on the client only and does nothing on servers.
   player name, account or device identifier is sent.
 - Addresses written as local, private or reserved IPs, and names such as `localhost` or `*.local`, are refused
   before any request is made. MCAPI.TR itself also refuses to check private networks.
-- Favorites are saved in `config/liveserverbrowser/favorites.json` and never leave your computer.
+- Settings, favorites and play history are saved in `config/liveserverbrowser/` (`config.json`,
+  `favorites.json`, `sessions.json`) and never leave your computer. Play history keeps only server addresses and
+  times, never your player name or UUID, and can be cleared in Settings.
+- With notifications turned on, the addresses of the favorites you marked are checked in the background while
+  the game runs (at most 10 servers, at least 2 minutes apart). The HUD sends no requests.
 - The mod limits itself to 30 requests per minute and honours the API's rate limits.
 
 ## Building
