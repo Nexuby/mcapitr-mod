@@ -2,10 +2,11 @@ package tr.mcapi.mod.fabric.screen;
 
 import java.util.function.Function;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+
+import tr.mcapi.mod.fabric.compat.Ui;
 
 /**
  * A top-level browser page with the tab bar (Overview, Discover, Trending, Favorites, Compare) and a Settings
@@ -67,7 +68,7 @@ public abstract class TabbedScreen extends BrandedScreen {
 		}
 		Component settings = Component.translatable("liveserverbrowser.settings.button");
 		int settingsWidth = font.width(settings) + 12;
-		addRenderableWidget(Button.builder(settings, pressed -> minecraft.gui.setScreen(new SettingsScreen(context, this)))
+		addRenderableWidget(Button.builder(settings, pressed -> show(new SettingsScreen(context, this)))
 				.bounds(width - settingsWidth - 4, 2, settingsWidth, 16)
 				.tooltip(Tooltip.create(Component.translatable("liveserverbrowser.settings.button.tooltip")))
 				.build());
@@ -78,19 +79,19 @@ public abstract class TabbedScreen extends BrandedScreen {
 	protected abstract void initContent();
 
 	/** Draws the page content between {@link #CONTENT_TOP} and {@link #contentBottom()}. */
-	protected abstract void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick);
+	protected abstract void extractContent(Ui graphics, int mouseX, int mouseY, float partialTick);
 
 	private void switchTo(Tab other) {
 		if (other != tab) {
-			minecraft.gui.setScreen(other.create(context));
+			show(other.create(context));
 		}
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void draw(Ui graphics, int mouseX, int mouseY, float partialTick) {
 		extractBrandHeader(graphics);
 		extractContent(graphics, mouseX, mouseY, partialTick);
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		drawWidgets(graphics, mouseX, mouseY, partialTick);
 		extractPromoFooter(graphics, mouseX, mouseY);
 	}
 }

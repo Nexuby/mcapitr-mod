@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
@@ -20,6 +19,7 @@ import net.minecraft.util.FormattedCharSequence;
 import tr.mcapi.mod.config.ModSettings;
 import tr.mcapi.mod.domain.repository.FavoritesRepository;
 import tr.mcapi.mod.domain.repository.SessionHistoryRepository;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.integration.ServerActions;
 import tr.mcapi.mod.fabric.rendering.UiText;
 
@@ -167,27 +167,27 @@ public final class SettingsScreen extends BrandedScreen {
 	}
 
 	private void confirmReset() {
-		minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+		show(new ConfirmScreen(confirmed -> {
 			if (confirmed) {
 				context.services().settings().reset();
 			}
-			minecraft.gui.setScreen(this);
+			show(this);
 		}, Component.translatable("liveserverbrowser.settings.reset"), Component.translatable("liveserverbrowser.settings.reset.confirm")));
 	}
 
 	private void confirmClearHistory() {
-		minecraft.gui.setScreen(new ConfirmScreen(confirmed -> {
+		show(new ConfirmScreen(confirmed -> {
 			if (confirmed) {
 				context.services().sessions().clear();
 			}
-			minecraft.gui.setScreen(this);
+			show(this);
 		}, Component.translatable("liveserverbrowser.settings.clear_history"), Component.translatable("liveserverbrowser.settings.clear_history.confirm")));
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void draw(Ui graphics, int mouseX, int mouseY, float partialTick) {
 		extractBrandHeader(graphics);
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		drawWidgets(graphics, mouseX, mouseY, partialTick);
 		int maxWidth = Math.min(340, width - 20);
 		int left = width / 2 - maxWidth / 2;
 		List<Component> lines = new ArrayList<>();

@@ -7,8 +7,13 @@ repositories {
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	// The lowest Java of all supported Minecraft versions (1.21.x needs Java 21; 26.x needs Java 25).
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 21
 }
 
 dependencies {

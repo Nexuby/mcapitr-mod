@@ -3,15 +3,14 @@ package tr.mcapi.mod.fabric.screen;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
 import tr.mcapi.mod.domain.model.ServerSummary;
+import tr.mcapi.mod.fabric.compat.Compat;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.fabric.widget.ServerRowList;
 import tr.mcapi.mod.infrastructure.cache.CacheResult;
@@ -114,7 +113,7 @@ abstract class PagedServerScreen<P> extends TabbedScreen {
 	}
 
 	@Override
-	protected void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractContent(Ui graphics, int mouseX, int mouseY, float partialTick) {
 		int centerX = width / 2;
 		graphics.centeredText(font, subtitle(page), centerX, CONTENT_TOP, UiText.GRAY);
 		int left = Math.max(8, centerX - MAX_LIST_WIDTH / 2);
@@ -123,7 +122,7 @@ abstract class PagedServerScreen<P> extends TabbedScreen {
 		int bottom = contentBottom() - 10;
 		int middle = (top + bottom) / 2;
 		switch (state) {
-			case LoadState.Loading<P> _ -> {
+			case LoadState.Loading<P> loading -> {
 				graphics.fill(left, top, right, bottom, UiText.PANEL);
 				graphics.centeredText(font, Component.translatable("liveserverbrowser.state.loading"), centerX, middle - 4, UiText.GRAY);
 			}
@@ -156,7 +155,7 @@ abstract class PagedServerScreen<P> extends TabbedScreen {
 		}
 	}
 
-	private int drawWrapped(GuiGraphicsExtractor graphics, Component text, int centerX, int y, int maxWidth, int color) {
+	private int drawWrapped(Ui graphics, Component text, int centerX, int y, int maxWidth, int color) {
 		int lineY = y;
 		for (FormattedCharSequence line : font.split(text, Math.max(40, maxWidth))) {
 			graphics.centeredText(font, line, centerX, lineY, color);
@@ -166,15 +165,15 @@ abstract class PagedServerScreen<P> extends TabbedScreen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (super.mouseClicked(event, doubleClick)) {
+	protected boolean onClick(double mouseX, double mouseY, int button, boolean doubleClick) {
+		if (super.onClick(mouseX, mouseY, button, doubleClick)) {
 			return true;
 		}
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && state instanceof LoadState.Loaded<P> loaded) {
-			int index = list.rowAt(event.x(), event.y());
+		if (Compat.isLeftButton(button) && state instanceof LoadState.Loaded<P> loaded) {
+			int index = list.rowAt(mouseX, mouseY);
 			List<ServerSummary> servers = servers(loaded.value());
 			if (index >= 0 && index < servers.size()) {
-				minecraft.gui.setScreen(new ServerDetailScreen(context, this, servers.get(index)));
+				show(new ServerDetailScreen(context, this, servers.get(index)));
 				return true;
 			}
 		}

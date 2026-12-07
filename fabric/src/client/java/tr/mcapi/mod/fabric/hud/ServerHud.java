@@ -5,10 +5,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ServerData;
@@ -16,6 +13,7 @@ import net.minecraft.network.chat.Component;
 
 import tr.mcapi.mod.McapiServices;
 import tr.mcapi.mod.config.ModSettings;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.integration.PlaySessionTracker;
 import tr.mcapi.mod.fabric.rendering.UiText;
 
@@ -25,7 +23,7 @@ import tr.mcapi.mod.fabric.rendering.UiText;
  * request. Hidden while the debug screen is open, in singleplayer, and the address follows vanilla's "hide server
  * address" option.
  */
-public final class ServerHud implements HudElement {
+public final class ServerHud {
 	private static final int PADDING = 3;
 	private static final int MARGIN = 4;
 	private static final int MAX_TEXT_WIDTH = 180;
@@ -38,8 +36,8 @@ public final class ServerHud implements HudElement {
 		this.sessions = sessions;
 	}
 
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	/** Draws the box; registered through {@link tr.mcapi.mod.fabric.compat.Compat#registerHud}. */
+	public void draw(Ui graphics) {
 		ModSettings settings = services.settings().settings();
 		Minecraft minecraft = Minecraft.getInstance();
 		if (!settings.hudEnabled() || minecraft.getDebugOverlay().showDebugScreen()) {

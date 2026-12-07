@@ -26,9 +26,15 @@ dependencies {
 	clientImplementation project(':common')
 }
 
+def javaVersion = Integer.parseInt(project.java_version)
+
 java {
-	sourceCompatibility = JavaVersion.VERSION_25
-	targetCompatibility = JavaVersion.VERSION_25
+	sourceCompatibility = JavaVersion.toVersion(javaVersion)
+	targetCompatibility = JavaVersion.toVersion(javaVersion)
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = javaVersion
 }
 
 processResources {

@@ -7,11 +7,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import tr.mcapi.mod.domain.model.Availability;
@@ -21,6 +18,8 @@ import tr.mcapi.mod.domain.model.ServerHistory;
 import tr.mcapi.mod.domain.model.ServerStatus;
 import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.domain.service.CompareSet;
+import tr.mcapi.mod.fabric.compat.Compat;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.ui.DisplayFormat;
 import tr.mcapi.mod.ui.LoadState;
@@ -113,7 +112,7 @@ public final class CompareScreen extends TabbedScreen {
 	}
 
 	@Override
-	protected void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractContent(Ui graphics, int mouseX, int mouseY, float partialTick) {
 		int centerX = width / 2;
 		if (entries.size() < CompareSet.MIN_SERVERS) {
 			int middle = (CONTENT_TOP + contentBottom()) / 2;
@@ -158,7 +157,7 @@ public final class CompareScreen extends TabbedScreen {
 		if (mouseY >= top && mouseY < top + LINE && mouseX >= left + LABEL_WIDTH) {
 			int index = (mouseX - left - LABEL_WIDTH) / Math.max(1, columnWidth);
 			if (index >= 0 && index < entries.size()) {
-				graphics.setTooltipForNextFrame(font, UiText.tooltipLines(font, isOverRemove(index, mouseX, mouseY)
+				graphics.tooltip(font, UiText.tooltipLines(font, isOverRemove(index, mouseX, mouseY)
 						? Component.translatable("liveserverbrowser.compare.remove")
 						: Component.translatable("liveserverbrowser.compare.open", entries.get(index).address().toDisplayString())), mouseX, mouseY);
 			}
@@ -210,7 +209,7 @@ public final class CompareScreen extends TabbedScreen {
 		return values;
 	}
 
-	private void extractChart(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom, Locale locale) {
+	private void extractChart(Ui graphics, int left, int top, int right, int bottom, Locale locale) {
 		graphics.fill(left - 2, top, right + 2, bottom, UiText.PANEL);
 		graphics.text(font, Component.translatable("liveserverbrowser.compare.chart"), left, top + 3, UiText.GRAY, false);
 		Instant from = null;
@@ -279,26 +278,26 @@ public final class CompareScreen extends TabbedScreen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (super.mouseClicked(event, doubleClick)) {
+	protected boolean onClick(double mouseX, double mouseY, int button, boolean doubleClick) {
+		if (super.onClick(mouseX, mouseY, button, doubleClick)) {
 			return true;
 		}
-		if (event.button() != InputConstants.MOUSE_BUTTON_LEFT || entries.size() < CompareSet.MIN_SERVERS
-				|| event.y() < CONTENT_TOP || event.y() >= CONTENT_TOP + LINE) {
+		if (!Compat.isLeftButton(button) || entries.size() < CompareSet.MIN_SERVERS
+				|| mouseY < CONTENT_TOP || mouseY >= CONTENT_TOP + LINE) {
 			return false;
 		}
-		int index = (int) (event.x() - tableLeft() - LABEL_WIDTH) / Math.max(1, columnWidth());
-		if (event.x() < tableLeft() + LABEL_WIDTH || index < 0 || index >= entries.size()) {
+		int index = (int) (mouseX - tableLeft() - LABEL_WIDTH) / Math.max(1, columnWidth());
+		if (mouseX < tableLeft() + LABEL_WIDTH || index < 0 || index >= entries.size()) {
 			return false;
 		}
 		CompareSet.Entry entry = entries.get(index);
-		if (isOverRemove(index, event.x(), event.y())) {
+		if (isOverRemove(index, mouseX, mouseY)) {
 			context.services().compare().remove(entry.address(), entry.edition());
 			statuses.remove(entry.key());
 			histories.remove(entry.key());
 			rebuildWidgets();
 		} else {
-			minecraft.gui.setScreen(new ServerDetailScreen(context, this, new ServerSummary(null, entry.address(), entry.edition(),
+			show(new ServerDetailScreen(context, this, new ServerSummary(null, entry.address(), entry.edition(),
 					Availability.UNKNOWN, null, null, null, null, null, null)));
 		}
 		return true;

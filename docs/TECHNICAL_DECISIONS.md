@@ -228,3 +228,49 @@ tooltip, Escape returns to the game. Fixed after the test: the label column of C
 Not tried: a notification toast (needs a watched server to change state), the HUD and play history (both need a
 multiplayer server and the dev account was not connected to third-party servers), the Compare label fix on
 screen, de_de/es_es for the new texts, the Controls screen entry of the key binding, other window sizes.
+
+## 7. Multi-version support (started 2026-12-07)
+
+Goal (owner's decision, 2026-12-07): Minecraft **1.21.6 to 26.3**, one JAR per API range. 1.21.4–1.21.5 were
+dropped from the plan: they use the older GUI renderer (PoseStack, RenderType blits, `renderTooltip`, the old
+Fabric HUD callback) and would have cost about a third of the work for two more JARs.
+
+Planned JARs: 1.21.6–1.21.8, 1.21.9–1.21.10, 1.21.11 (Java 21, obfuscated, Mojang mappings) and 26.1–26.1.2, 26.2,
+26.3 (Java 25, unobfuscated). Built from one source tree with Stonecutter 0.10.1.
+
+### API differences inside the range (measured 2026-12-07)
+
+Read from Mojang's `client_mappings` for 1.21.x, `javap` on the 26.x client jars and the class lists of the
+Fabric API jars, not from memory.
+
+| Area | 1.21.6–8 | 1.21.9–10 | 1.21.11 | 26.1 | 26.2 | 26.3 |
+|---|---|---|---|---|---|---|
+| Draw class / screen render method | `GuiGraphics.render` | same | same | `GuiGraphicsExtractor.extractRenderState` | same | same |
+| Mouse / key events | `(x, y, button)` | `MouseButtonEvent` / `KeyEvent` | same | same | same | same |
+| Key mapping category | String | `KeyMapping.Category` | same | same | same | same |
+| Resource id class | `ResourceLocation` | same | `Identifier` | same | same | same |
+| Open screen | `Minecraft.screen` | same | same | same | `Gui.screen()` | same |
+| Fabric key API | `KeyBindingHelper` | same | same | `KeyMappingHelper` | same | same |
+| Input numbering | GLFW | same | same | same | same | SDL (left button 1, Escape 41) |
+
+The same in the whole range: `Matrix3x2fStack` pose, `blit(RenderPipeline, …)`, `setTooltipForNextFrame`,
+`HudElementRegistry`, `DynamicTexture(Supplier, NativeImage)`, `ConnectScreen.startConnecting` (the mixin target).
+26.3 moved `RenderPipeline` to `com.mojang.renderpearl.api.pipeline`; the mod only uses `RenderPipelines`, so it is
+not affected.
+
+### Phase 1 (done 2026-12-07, still 26.3 only)
+
+- `common` targets Java 21 (`options.release = 21`); the fabric module reads `java_version` from
+  `gradle.properties` (25 for now). The Java 22 unnamed pattern `_` was removed from the screens.
+- Version-specific calls live in `fabric/.../compat/` and `screen/BrandedScreen`:
+  - `Ui` wraps the draw class; screens, widgets, the HUD and `IconTextures` draw through it.
+  - `BrandedScreen` overrides the render method and the mouse/key events (final) and forwards them to `draw`,
+    `onClick(x, y, button, doubleClick)` and `onKey(key)`.
+  - `Compat`: mod id, open/set screen, toast, left-button and Enter checks, key mapping and HUD registration.
+- Checked: `./gradlew build` (162 tests), and in the dev client: overview, address lookup with Enter, server page
+  with icon and chart tooltip, trend link click, favorites select and double-click, compare tab, footer link
+  confirmation, settings with the key hint. No mod errors in the log.
+- Spike in a separate scratch project: Stonecutter 0.10.1 with Gradle 9.9.1, `net.fabricmc.fabric-loom` (26.3) and
+  `net.fabricmc.fabric-loom-remap` 1.19.7 with `officialMojangMappings()` (1.21.11) chosen per version in one
+  build script; both JARs built, the 1.21.11 class file is Java 21 (major 65) and uses intermediary names. The
+  loom-back-compat plugin was not needed.

@@ -7,12 +7,12 @@ import java.util.Optional;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import tr.mcapi.mod.domain.model.ServerIcon;
+import tr.mcapi.mod.fabric.compat.Compat;
+import tr.mcapi.mod.fabric.compat.Ui;
 
 /**
  * GPU textures for server favicons, keyed by content hash. At most {@link #MAX_TEXTURES} are kept; the least
@@ -21,7 +21,7 @@ import tr.mcapi.mod.domain.model.ServerIcon;
  */
 public final class IconTextures {
 	public static final int MAX_TEXTURES = 32;
-	private static final Identifier BROKEN = Identifier.fromNamespaceAndPath("liveserverbrowser", "broken");
+	private static final Identifier BROKEN = Compat.id("broken");
 
 	private static final Map<String, Identifier> TEXTURES = new LinkedHashMap<>(16, 0.75f, true);
 
@@ -29,12 +29,12 @@ public final class IconTextures {
 	}
 
 	/** Draws the icon at {@code size}x{@code size}; returns false when there is nothing to draw. */
-	public static boolean draw(GuiGraphicsExtractor graphics, ServerIcon icon, int x, int y, int size) {
+	public static boolean draw(Ui graphics, ServerIcon icon, int x, int y, int size) {
 		Optional<Identifier> texture = texture(icon);
 		if (texture.isEmpty()) {
 			return false;
 		}
-		graphics.blit(RenderPipelines.GUI_TEXTURED, texture.get(), x, y, 0f, 0f, size, size, size, size);
+		graphics.texture(texture.get(), x, y, size);
 		return true;
 	}
 
@@ -46,7 +46,7 @@ public final class IconTextures {
 		if (existing != null) {
 			return existing == BROKEN ? Optional.empty() : Optional.of(existing);
 		}
-		Identifier id = Identifier.fromNamespaceAndPath("liveserverbrowser", "server_icon/" + icon.hash());
+		Identifier id = Compat.id("server_icon/" + icon.hash());
 		try {
 			NativeImage image = NativeImage.read(icon.png());
 			Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(id::toString, image));

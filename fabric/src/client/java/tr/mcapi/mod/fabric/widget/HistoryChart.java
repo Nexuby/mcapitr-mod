@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Locale;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import tr.mcapi.mod.domain.model.HistorySeries;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.ui.DisplayFormat;
 
@@ -31,7 +31,7 @@ public final class HistoryChart {
 		this.zone = zone;
 	}
 
-	public void render(GuiGraphicsExtractor graphics, Font font, Locale locale, HistorySeries series,
+	public void render(Ui graphics, Font font, Locale locale, HistorySeries series,
 			int x, int y, int width, int height, int mouseX, int mouseY) {
 		graphics.fill(x, y, x + width, y + height, UiText.PANEL);
 		List<HistorySeries.Slot> slots = series.slots();
@@ -99,7 +99,7 @@ public final class HistoryChart {
 			int left = plotLeft + (int) Math.floor(index * slotWidth);
 			int right = Math.max(left + 1, plotLeft + (int) Math.floor((index + 1) * slotWidth));
 			graphics.fill(left, plotTop, right, plotBottom, HOVER_COLOR);
-			graphics.setTooltipForNextFrame(font, UiText.tooltipLines(font, tooltip(slots.get(index), series.bucket(), locale)), mouseX, mouseY);
+			graphics.tooltip(font, UiText.tooltipLines(font, tooltip(slots.get(index), series.bucket(), locale)), mouseX, mouseY);
 		}
 	}
 

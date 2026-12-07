@@ -5,7 +5,6 @@ import java.util.Locale;
 import java.util.Set;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -13,6 +12,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 import tr.mcapi.mod.domain.model.Diagnosis;
 import tr.mcapi.mod.domain.model.ServerSummary;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.ui.DisplayFormat;
 import tr.mcapi.mod.ui.LoadState;
@@ -70,7 +70,7 @@ public final class DiagnosticsScreen extends BrandedScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void draw(Ui graphics, int mouseX, int mouseY, float partialTick) {
 		Locale locale = UiText.locale(minecraft);
 		int left = Math.max(10, width / 2 - MAX_WIDTH / 2);
 		int right = Math.min(width - 10, width / 2 + MAX_WIDTH / 2);
@@ -83,7 +83,7 @@ public final class DiagnosticsScreen extends BrandedScreen {
 		y += 4;
 		switch (state) {
 			case null -> drawWrapped(graphics, Component.translatable("liveserverbrowser.diagnostics.prompt"), left, y, textWidth, UiText.GRAY);
-			case LoadState.Loading<Diagnosis> _ -> drawLine(graphics, Component.translatable("liveserverbrowser.diagnostics.running"), left, y, textWidth, UiText.GRAY);
+			case LoadState.Loading<Diagnosis> loading -> drawLine(graphics, Component.translatable("liveserverbrowser.diagnostics.running"), left, y, textWidth, UiText.GRAY);
 			case LoadState.Failed<Diagnosis> failed -> {
 				int next = drawWrapped(graphics, UiText.error(failed.error()), left, y, textWidth, UiText.RED);
 				if (UiText.isApiSideProblem(failed.error())) {
@@ -92,11 +92,11 @@ public final class DiagnosticsScreen extends BrandedScreen {
 			}
 			case LoadState.Loaded<Diagnosis> loaded -> drawResult(graphics, loaded.value(), locale, left, textWidth, y);
 		}
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		drawWidgets(graphics, mouseX, mouseY, partialTick);
 		extractPromoFooter(graphics, mouseX, mouseY);
 	}
 
-	private void drawResult(GuiGraphicsExtractor graphics, Diagnosis diagnosis, Locale locale, int left, int textWidth, int startY) {
+	private void drawResult(Ui graphics, Diagnosis diagnosis, Locale locale, int left, int textWidth, int startY) {
 		int y = startY;
 		String stateKey = diagnosis.state() != null && KNOWN_STATES.contains(diagnosis.state())
 				? "liveserverbrowser.diagnostics.state." + diagnosis.state() : "liveserverbrowser.diagnostics.state.unknown";
@@ -161,12 +161,12 @@ public final class DiagnosticsScreen extends BrandedScreen {
 		}
 	}
 
-	private int drawLine(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color) {
+	private int drawLine(Ui graphics, Component text, int x, int y, int maxWidth, int color) {
 		graphics.text(font, UiText.fit(font, text.getString(), maxWidth), x, y, color, false);
 		return y + LINE;
 	}
 
-	private int drawWrapped(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color) {
+	private int drawWrapped(Ui graphics, Component text, int x, int y, int maxWidth, int color) {
 		int lineY = y;
 		for (FormattedCharSequence line : font.split(text, Math.max(40, maxWidth))) {
 			graphics.text(font, line, x, lineY, color, false);

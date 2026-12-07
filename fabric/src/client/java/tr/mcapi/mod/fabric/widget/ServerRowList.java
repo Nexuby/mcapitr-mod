@@ -3,9 +3,9 @@ package tr.mcapi.mod.fabric.widget;
 import java.util.List;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.rendering.UiText;
 
 /**
@@ -52,7 +52,7 @@ public final class ServerRowList {
 	}
 
 	/** Draws the rows and returns the index under the mouse, or -1. */
-	public int render(GuiGraphicsExtractor graphics, Font font, int x0, int y0, int x1, int y1, int mouseX, int mouseY) {
+	public int render(Ui graphics, Font font, int x0, int y0, int x1, int y1, int mouseX, int mouseY) {
 		left = x0;
 		top = y0;
 		right = x1;
@@ -97,7 +97,7 @@ public final class ServerRowList {
 			graphics.fill(right - 3, thumbY, right - 1, thumbY + thumb, 0x88FFFFFF);
 		}
 		if (hoveredIndex >= 0 && rows.get(hoveredIndex).tooltip() != null) {
-			graphics.setTooltipForNextFrame(font, UiText.tooltipLines(font, rows.get(hoveredIndex).tooltip()), mouseX, mouseY);
+			graphics.tooltip(font, UiText.tooltipLines(font, rows.get(hoveredIndex).tooltip()), mouseX, mouseY);
 		}
 		return hoveredIndex;
 	}

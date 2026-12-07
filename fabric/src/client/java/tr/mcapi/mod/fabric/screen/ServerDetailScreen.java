@@ -7,7 +7,6 @@ import java.util.Locale;
 import java.util.Map;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,6 +25,7 @@ import tr.mcapi.mod.domain.model.ServerStatus;
 import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.domain.repository.FavoritesRepository;
 import tr.mcapi.mod.domain.service.ServerDataService;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.integration.ServerActions;
 import tr.mcapi.mod.fabric.rendering.IconTextures;
 import tr.mcapi.mod.fabric.rendering.UiText;
@@ -133,7 +133,7 @@ public final class ServerDetailScreen extends BrandedScreen {
 
 		x0 = width / 2 - (buttonWidth * 4 + gap * 3) / 2;
 		addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.action.diagnose"),
-						b -> minecraft.gui.setScreen(new DiagnosticsScreen(context, this, server)))
+						b -> show(new DiagnosticsScreen(context, this, server)))
 				.bounds(x0, row2, buttonWidth, BUTTON_HEIGHT)
 				.tooltip(Tooltip.create(Component.translatable("liveserverbrowser.action.diagnose.tooltip"))).build());
 		addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.action.web"), b -> openProfile())
@@ -256,7 +256,7 @@ public final class ServerDetailScreen extends BrandedScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void draw(Ui graphics, int mouseX, int mouseY, float partialTick) {
 		Locale locale = UiText.locale(minecraft);
 		Instant now = Instant.now();
 		int left = contentLeft();
@@ -285,14 +285,14 @@ public final class ServerDetailScreen extends BrandedScreen {
 		}
 		drawHistory(graphics, locale, historyLeft, right - historyLeft, historyTop, mouseX, mouseY);
 
-		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+		drawWidgets(graphics, mouseX, mouseY, partialTick);
 		extractPromoFooter(graphics, mouseX, mouseY);
 	}
 
-	private int drawStatus(GuiGraphicsExtractor graphics, Locale locale, Instant now, int left, int textWidth, int startY) {
+	private int drawStatus(Ui graphics, Locale locale, Instant now, int left, int textWidth, int startY) {
 		int y = startY;
 		switch (status) {
-			case LoadState.Loading<ServerStatus> _ -> {
+			case LoadState.Loading<ServerStatus> loading -> {
 				graphics.text(font, Component.translatable("liveserverbrowser.detail.loading_status"), left, y, UiText.GRAY, false);
 				y += LINE;
 				y = drawSnapshot(graphics, locale, now, left, textWidth, y);
@@ -311,7 +311,7 @@ public final class ServerDetailScreen extends BrandedScreen {
 		return y;
 	}
 
-	private int drawLiveStatus(GuiGraphicsExtractor graphics, LoadState.Loaded<ServerStatus> loaded, Locale locale, Instant now,
+	private int drawLiveStatus(Ui graphics, LoadState.Loaded<ServerStatus> loaded, Locale locale, Instant now,
 			int left, int textWidth, int startY) {
 		ServerStatus live = loaded.value();
 		int y = startY;
@@ -354,7 +354,7 @@ public final class ServerDetailScreen extends BrandedScreen {
 		return y;
 	}
 
-	private int drawSnapshot(GuiGraphicsExtractor graphics, Locale locale, Instant now, int left, int textWidth, int y) {
+	private int drawSnapshot(Ui graphics, Locale locale, Instant now, int left, int textWidth, int y) {
 		Component players = server.playersOnline() == null
 				? Component.translatable("liveserverbrowser.discover.row.players_unknown")
 				: Component.translatable("liveserverbrowser.discover.row.players", DisplayFormat.integer(server.playersOnline(), locale),
@@ -363,14 +363,14 @@ public final class ServerDetailScreen extends BrandedScreen {
 		return drawLine(graphics, Component.translatable("liveserverbrowser.detail.snapshot", players, checked), left, y, textWidth, UiText.DARK_GRAY);
 	}
 
-	private void drawHistory(GuiGraphicsExtractor graphics, Locale locale, int left, int textWidth, int top, int mouseX, int mouseY) {
+	private void drawHistory(Ui graphics, Locale locale, int left, int textWidth, int top, int mouseX, int mouseY) {
 		int bottomLimit = contentBottom();
 		int titleWidth = textWidth - (PERIOD_BUTTON_WIDTH + 2) * HistoryPeriod.values().length - 4;
 		graphics.text(font, UiText.fit(font, Component.translatable("liveserverbrowser.history.title", zone.getId()).getString(), titleWidth),
 				left, top, UiText.WHITE, false);
 		int y = top + LINE + 2;
 		switch (history) {
-			case LoadState.Loading<ServerHistory> _ ->
+			case LoadState.Loading<ServerHistory> loading ->
 					graphics.text(font, Component.translatable("liveserverbrowser.state.loading"), left, y, UiText.GRAY, false);
 			case LoadState.Failed<ServerHistory> failed -> {
 				McapiApiException error = failed.error();
@@ -413,7 +413,7 @@ public final class ServerDetailScreen extends BrandedScreen {
 	}
 
 	/** Draws text wrapped to the available width and returns the y below it. */
-	private int drawLine(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color) {
+	private int drawLine(Ui graphics, Component text, int x, int y, int maxWidth, int color) {
 		for (FormattedCharSequence line : font.split(text, Math.max(20, maxWidth))) {
 			graphics.text(font, line, x, y, color, false);
 			y += LINE;

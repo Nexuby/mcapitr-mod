@@ -4,14 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -23,6 +19,8 @@ import tr.mcapi.mod.domain.model.GlobalStats;
 import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.domain.model.TrendPage;
 import tr.mcapi.mod.domain.model.TrendServer;
+import tr.mcapi.mod.fabric.compat.Compat;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.ui.DisplayFormat;
 import tr.mcapi.mod.ui.LoadState;
@@ -117,24 +115,23 @@ public final class OverviewScreen extends TabbedScreen {
 				address = ServerAddress.of(address.host(), ServerAddress.DEFAULT_BEDROCK_PORT);
 			}
 			ServerSummary summary = new ServerSummary(null, address, edition, Availability.UNKNOWN, null, null, null, null, null, null);
-			minecraft.gui.setScreen(new ServerDetailScreen(context, this, summary));
+			show(new ServerDetailScreen(context, this, summary));
 		} catch (InvalidServerAddressException e) {
 			lookupError = Component.translatable("liveserverbrowser.lookup.invalid." + e.reason().name().toLowerCase(Locale.ROOT));
 		}
 	}
 
 	@Override
-	public boolean keyPressed(KeyEvent event) {
-		if (addressBox != null && addressBox.isFocused()
-				&& (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)) {
+	protected boolean onKey(int key) {
+		if (addressBox != null && addressBox.isFocused() && Compat.isEnter(key)) {
 			lookup();
 			return true;
 		}
-		return super.keyPressed(event);
+		return super.onKey(key);
 	}
 
 	@Override
-	protected void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractContent(Ui graphics, int mouseX, int mouseY, float partialTick) {
 		links.clear();
 		Locale locale = UiText.locale(minecraft);
 		int left = left();
@@ -166,18 +163,18 @@ public final class OverviewScreen extends TabbedScreen {
 		for (Link link : links) {
 			if (mouseX >= link.x() && mouseX < link.x() + link.width() && mouseY >= link.y() - 1 && mouseY < link.y() + LINE - 1) {
 				graphics.horizontalLine(link.x(), link.x() + link.width() - 1, link.y() + font.lineHeight, UiText.ACCENT);
-				graphics.setTooltipForNextFrame(font, UiText.tooltipLines(font, Component.translatable("liveserverbrowser.discover.row.tooltip",
+				graphics.tooltip(font, UiText.tooltipLines(font, Component.translatable("liveserverbrowser.discover.row.tooltip",
 						link.server().address().toDisplayString())), mouseX, mouseY);
 			}
 		}
 	}
 
-	private int heading(GuiGraphicsExtractor graphics, Component text, int x, int y) {
+	private int heading(Ui graphics, Component text, int x, int y) {
 		graphics.text(font, text, x, y, UiText.ACCENT, false);
 		return y + LINE + 1;
 	}
 
-	private int drawStats(GuiGraphicsExtractor graphics, Locale locale, int x, int y, int width) {
+	private int drawStats(Ui graphics, Locale locale, int x, int y, int width) {
 		y = heading(graphics, Component.translatable("liveserverbrowser.overview.platform"), x, y);
 		switch (stats) {
 			case LoadState.Loaded<GlobalStats> loaded -> {
@@ -187,7 +184,7 @@ public final class OverviewScreen extends TabbedScreen {
 				y = line(graphics, Component.translatable("liveserverbrowser.overview.queries", number(value.serverQueries(), locale)), x, y, width, UiText.GRAY);
 			}
 			case LoadState.Failed<GlobalStats> failed -> y = line(graphics, UiText.error(failed.error()), x, y, width, UiText.RED);
-			case LoadState.Loading<GlobalStats> _ -> y = line(graphics, Component.translatable("liveserverbrowser.state.loading"), x, y, width, UiText.GRAY);
+			case LoadState.Loading<GlobalStats> loading -> y = line(graphics, Component.translatable("liveserverbrowser.state.loading"), x, y, width, UiText.GRAY);
 			case null -> {
 			}
 		}
@@ -198,7 +195,7 @@ public final class OverviewScreen extends TabbedScreen {
 		return value == null ? UiText.unknown().getString() : DisplayFormat.integer(value.longValue(), locale);
 	}
 
-	private int drawPromoCard(GuiGraphicsExtractor graphics, int x, int y, int width, int bottom) {
+	private int drawPromoCard(Ui graphics, int x, int y, int width, int bottom) {
 		List<FormattedCharSequence> lines = font.split(Component.translatable("liveserverbrowser.promo.card"), width - 12);
 		int height = 6 + LINE + lines.size() * (font.lineHeight + 1) + 4;
 		if (y + height > bottom) {
@@ -215,7 +212,7 @@ public final class OverviewScreen extends TabbedScreen {
 		return y + height;
 	}
 
-	private int drawTrends(GuiGraphicsExtractor graphics, Locale locale, int x, int y, int width, int bottom) {
+	private int drawTrends(Ui graphics, Locale locale, int x, int y, int width, int bottom) {
 		y = heading(graphics, Component.translatable("liveserverbrowser.overview.trending"), x, y);
 		switch (trends) {
 			case LoadState.Loaded<TrendPage> loaded -> {
@@ -232,7 +229,7 @@ public final class OverviewScreen extends TabbedScreen {
 				}
 			}
 			case LoadState.Failed<TrendPage> failed -> y = line(graphics, UiText.error(failed.error()), x, y, width, UiText.RED);
-			case LoadState.Loading<TrendPage> _ -> y = line(graphics, Component.translatable("liveserverbrowser.state.loading"), x, y, width, UiText.GRAY);
+			case LoadState.Loading<TrendPage> loading -> y = line(graphics, Component.translatable("liveserverbrowser.state.loading"), x, y, width, UiText.GRAY);
 			case null -> {
 			}
 		}
@@ -247,7 +244,7 @@ public final class OverviewScreen extends TabbedScreen {
 		return result;
 	}
 
-	private int drawQuickList(GuiGraphicsExtractor graphics, Component title, List<ServerSummary> servers, Component empty,
+	private int drawQuickList(Ui graphics, Component title, List<ServerSummary> servers, Component empty,
 			int x, int y, int width, int bottom) {
 		if (y + LINE * 2 > bottom) {
 			return y;
@@ -263,7 +260,7 @@ public final class OverviewScreen extends TabbedScreen {
 		return y;
 	}
 
-	private int link(GuiGraphicsExtractor graphics, String text, String suffix, ServerSummary server, int x, int y, int width) {
+	private int link(Ui graphics, String text, String suffix, ServerSummary server, int x, int y, int width) {
 		String shown = UiText.fit(font, text, Math.max(20, width - font.width(suffix)));
 		graphics.text(font, shown, x, y, UiText.WHITE, false);
 		graphics.text(font, UiText.fit(font, suffix, width - font.width(shown)), x + font.width(shown), y, UiText.GRAY, false);
@@ -271,20 +268,20 @@ public final class OverviewScreen extends TabbedScreen {
 		return y + LINE;
 	}
 
-	private int line(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color) {
+	private int line(Ui graphics, Component text, int x, int y, int width, int color) {
 		graphics.text(font, UiText.fit(font, text.getString(), width), x, y, color, false);
 		return y + LINE;
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (super.mouseClicked(event, doubleClick)) {
+	protected boolean onClick(double mouseX, double mouseY, int button, boolean doubleClick) {
+		if (super.onClick(mouseX, mouseY, button, doubleClick)) {
 			return true;
 		}
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
+		if (Compat.isLeftButton(button)) {
 			for (Link link : links) {
-				if (event.x() >= link.x() && event.x() < link.x() + link.width() && event.y() >= link.y() - 1 && event.y() < link.y() + LINE - 1) {
-					minecraft.gui.setScreen(new ServerDetailScreen(context, this, link.server()));
+				if (mouseX >= link.x() && mouseX < link.x() + link.width() && mouseY >= link.y() - 1 && mouseY < link.y() + LINE - 1) {
+					show(new ServerDetailScreen(context, this, link.server()));
 					return true;
 				}
 			}

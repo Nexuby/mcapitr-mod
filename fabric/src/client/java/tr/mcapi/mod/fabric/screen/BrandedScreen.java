@@ -2,18 +2,24 @@ package tr.mcapi.mod.fabric.screen;
 
 import java.net.URI;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
+import tr.mcapi.mod.fabric.compat.Compat;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.rendering.UiText;
 
 /**
  * Base for all Live Server Browser screens: the mod name in the header and a "Live data by MCAPI.TR" line in the
  * footer. The footer line opens https://mcapi.tr only after the player confirms vanilla's link dialog.
+ *
+ * <p>This class is also the bridge to the version-specific screen API: Minecraft's render method and its mouse and key
+ * events are overridden here (final) and forwarded to {@link #draw}, {@link #onClick} and {@link #onKey}, which the
+ * mod's screens override instead.
  */
 public abstract class BrandedScreen extends Screen {
 	public static final URI MCAPI_URI = URI.create("https://mcapi.tr");
@@ -40,7 +46,7 @@ public abstract class BrandedScreen extends Screen {
 		return height - FOOTER_HEIGHT - 2;
 	}
 
-	protected void extractBrandHeader(GuiGraphicsExtractor graphics) {
+	protected void extractBrandHeader(Ui graphics) {
 		Component name = Component.translatable("liveserverbrowser.name");
 		Component separator = Component.literal("  ·  ");
 		int nameWidth = font.width(name);
@@ -67,7 +73,7 @@ public abstract class BrandedScreen extends Screen {
 		return mouseX >= left && mouseX < left + lineWidth && mouseY >= promoY() - 1 && mouseY < promoY() + font.lineHeight + 1;
 	}
 
-	protected void extractPromoFooter(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+	protected void extractPromoFooter(Ui graphics, int mouseX, int mouseY) {
 		Component line = promoLine();
 		boolean hovered = isOverPromo(mouseX, mouseY);
 		int lineWidth = font.width(line);
@@ -75,7 +81,7 @@ public abstract class BrandedScreen extends Screen {
 		graphics.text(font, line, left, promoY(), hovered ? UiText.ACCENT : UiText.GRAY, false);
 		if (hovered) {
 			graphics.horizontalLine(left, left + lineWidth - 1, promoY() + font.lineHeight, UiText.ACCENT);
-			graphics.setTooltipForNextFrame(font, UiText.tooltipLines(font, Component.translatable("liveserverbrowser.promo.tooltip")), mouseX, mouseY);
+			graphics.tooltip(font, UiText.tooltipLines(font, Component.translatable("liveserverbrowser.promo.tooltip")), mouseX, mouseY);
 		}
 	}
 
@@ -83,12 +89,39 @@ public abstract class BrandedScreen extends Screen {
 		ConfirmLinkScreen.confirmLinkNow(this, path == null ? MCAPI_URI : MCAPI_URI.resolve(path));
 	}
 
+	/** Shows another screen. */
+	protected void show(Screen screen) {
+		Compat.setScreen(minecraft, screen);
+	}
+
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (super.mouseClicked(event, doubleClick)) {
-			return true;
-		}
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && isOverPromo(event.x(), event.y())) {
+	public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+		draw(new Ui(graphics), mouseX, mouseY, partialTick);
+	}
+
+	/** Draws the screen. The default draws only the widgets; overrides call {@link #drawWidgets} where they belong. */
+	protected void draw(Ui graphics, int mouseX, int mouseY, float partialTick) {
+		drawWidgets(graphics, mouseX, mouseY, partialTick);
+	}
+
+	/** Draws the background and the screen's widgets (vanilla rendering). */
+	protected final void drawWidgets(Ui graphics, int mouseX, int mouseY, float partialTick) {
+		super.extractRenderState(graphics.raw(), mouseX, mouseY, partialTick);
+	}
+
+	@Override
+	public final boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		return super.mouseClicked(event, doubleClick) || onClick(event.x(), event.y(), event.button(), doubleClick);
+	}
+
+	/**
+	 * Handles a click that no widget took. Overrides call {@code super.onClick} first.
+	 *
+	 * @param button mouse button number; test it with {@link Compat#isLeftButton}
+	 * @param doubleClick whether this is the second click of a double click
+	 */
+	protected boolean onClick(double mouseX, double mouseY, int button, boolean doubleClick) {
+		if (Compat.isLeftButton(button) && isOverPromo(mouseX, mouseY)) {
 			openMcapi(null);
 			return true;
 		}
@@ -96,7 +129,17 @@ public abstract class BrandedScreen extends Screen {
 	}
 
 	@Override
+	public final boolean keyPressed(KeyEvent event) {
+		return onKey(event.key()) || super.keyPressed(event);
+	}
+
+	/** Handles a key press before the widgets and vanilla do. Returns whether it was handled. */
+	protected boolean onKey(int key) {
+		return false;
+	}
+
+	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		show(parent);
 	}
 }

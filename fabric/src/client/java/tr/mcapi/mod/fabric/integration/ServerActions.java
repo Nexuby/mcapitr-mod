@@ -1,7 +1,6 @@
 package tr.mcapi.mod.fabric.integration;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ServerData;
@@ -9,6 +8,7 @@ import net.minecraft.client.multiplayer.ServerList;
 import net.minecraft.network.chat.Component;
 
 import tr.mcapi.mod.domain.model.Edition;
+import tr.mcapi.mod.fabric.compat.Compat;
 import tr.mcapi.mod.validation.ServerAddress;
 
 /**
@@ -70,6 +70,6 @@ public final class ServerActions {
 
 	public static void toast(Component title, Component message) {
 		Minecraft minecraft = Minecraft.getInstance();
-		SystemToast.addOrUpdate(minecraft.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, message);
+		Compat.toast(minecraft, title, message);
 	}
 }

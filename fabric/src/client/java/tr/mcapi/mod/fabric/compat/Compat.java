@@ -1,0 +1,71 @@
+package tr.mcapi.mod.fabric.compat;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.toasts.SystemToast;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+/**
+ * Minecraft and Fabric API calls whose names or signatures differ between the supported Minecraft versions. Code
+ * outside the {@code compat} package calls these instead of the version-specific APIs. Drawing is in {@link Ui}; screen
+ * rendering and input events are bridged in {@code BrandedScreen}.
+ */
+public final class Compat {
+	public static final String MOD_ID = "liveserverbrowser";
+
+	private Compat() {
+	}
+
+	/** An identifier in the mod's namespace. */
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	/** The open screen, or {@code null} while playing. */
+	public static Screen currentScreen(Minecraft minecraft) {
+		return minecraft.gui.screen();
+	}
+
+	public static void setScreen(Minecraft minecraft, Screen screen) {
+		minecraft.gui.setScreen(screen);
+	}
+
+	/** Shows a vanilla system toast, replacing one of the same kind that is still visible. */
+	public static void toast(Minecraft minecraft, Component title, Component message) {
+		SystemToast.addOrUpdate(minecraft.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, message);
+	}
+
+	/** Whether a mouse button number from an input event is the left button (the numbering differs per version). */
+	public static boolean isLeftButton(int button) {
+		return button == InputConstants.MOUSE_BUTTON_LEFT;
+	}
+
+	/** Whether a key code from an input event is Enter or keypad Enter. */
+	public static boolean isEnter(int key) {
+		return key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER;
+	}
+
+	/** Registers a key mapping in the mod's own Controls category. Unbound keys use {@link #UNBOUND}. */
+	public static KeyMapping registerKey(String name, int defaultKey) {
+		return KeyMappingHelper.registerKeyMapping(new KeyMapping(name, defaultKey, KeyMapping.Category.register(id("main"))));
+	}
+
+	/** Key code for a key mapping that has no default key. */
+	public static final int UNBOUND = InputConstants.UNKNOWN.getValue();
+
+	/** Something drawn on the in-game HUD. */
+	@FunctionalInterface
+	public interface HudDrawer {
+		void draw(Ui ui);
+	}
+
+	/** Adds a HUD element drawn after (above) the vanilla HUD. */
+	public static void registerHud(String path, HudDrawer drawer) {
+		HudElementRegistry.addLast(id(path), (graphics, deltaTracker) -> drawer.draw(new Ui(graphics)));
+	}
+}

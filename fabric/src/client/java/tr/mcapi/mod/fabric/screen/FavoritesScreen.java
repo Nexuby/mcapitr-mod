@@ -5,17 +5,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import tr.mcapi.mod.domain.model.Availability;
 import tr.mcapi.mod.domain.model.Favorite;
 import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.domain.repository.FavoritesRepository;
+import tr.mcapi.mod.fabric.compat.Compat;
+import tr.mcapi.mod.fabric.compat.Ui;
 import tr.mcapi.mod.fabric.integration.ServerActions;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.fabric.widget.ServerRowList;
@@ -102,7 +101,7 @@ public final class FavoritesScreen extends TabbedScreen {
 		if (favorite != null) {
 			ServerSummary summary = new ServerSummary(null, favorite.address(), favorite.edition(), Availability.UNKNOWN,
 					null, null, null, null, null, null);
-			minecraft.gui.setScreen(new ServerDetailScreen(context, this, summary));
+			show(new ServerDetailScreen(context, this, summary));
 		}
 	}
 
@@ -138,7 +137,7 @@ public final class FavoritesScreen extends TabbedScreen {
 	}
 
 	@Override
-	protected void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractContent(Ui graphics, int mouseX, int mouseY, float partialTick) {
 		int centerX = width / 2;
 		graphics.centeredText(font, Component.translatable("liveserverbrowser.favorites.subtitle", favorites.size(),
 				FavoritesRepository.MAX_FAVORITES), centerX, CONTENT_TOP, UiText.GRAY);
@@ -155,12 +154,12 @@ public final class FavoritesScreen extends TabbedScreen {
 	}
 
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		if (super.mouseClicked(event, doubleClick)) {
+	protected boolean onClick(double mouseX, double mouseY, int button, boolean doubleClick) {
+		if (super.onClick(mouseX, mouseY, button, doubleClick)) {
 			return true;
 		}
-		int index = list.rowAt(event.x(), event.y());
-		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && index >= 0) {
+		int index = list.rowAt(mouseX, mouseY);
+		if (Compat.isLeftButton(button) && index >= 0) {
 			list.select(index);
 			updateButtons();
 			if (doubleClick) {
