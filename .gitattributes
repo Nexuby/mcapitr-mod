@@ -1,0 +1,10 @@
+# Text files are stored and checked out with LF everywhere (gradlew breaks with CRLF on Linux/macOS).
+* text=auto eol=lf
+
+# Windows scripts need CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary files
+*.png binary
+*.jar binary
