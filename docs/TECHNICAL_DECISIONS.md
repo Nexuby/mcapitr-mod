@@ -274,3 +274,31 @@ not affected.
   `net.fabricmc.fabric-loom-remap` 1.19.7 with `officialMojangMappings()` (1.21.11) chosen per version in one
   build script; both JARs built, the 1.21.11 class file is Java 21 (major 65) and uses intermediary names. The
   loom-back-compat plugin was not needed.
+
+### Phase 2 (done 2026-12-07): Stonecutter, 26.1 and 26.2
+
+- `settings.gradle` applies Stonecutter 0.10.1 and creates the tree on `:fabric` (`create('fabric')`; passing the
+  project descriptor put the tree on the root project instead). Nodes `:fabric:26.1`, `:fabric:26.2`,
+  `:fabric:26.3`; `vcsVersion` and the active version are 26.3, so the checked-in source is the 26.3 state.
+- `fabric/stonecutter.gradle` puts both Loom plugins on the classpath; `fabric/build.gradle` (run once per node)
+  applies `fabric-loom` for 26.x and `fabric-loom-remap` + Mojang mappings below 26. Per-node values in
+  `fabric/versions/<v>/gradle.properties`: `minecraft_version`, `minecraft_dependency` (written into
+  `fabric.mod.json`), `fabric_api_version`, `java_version` (also the mixin `compatibilityLevel`).
+- JARs: `fabric/versions/<v>/build/libs/liveserverbrowser-<mod>+<v>.jar`. The mod version string now carries the
+  Minecraft range (`1.0.0+26.1`), and so does the User-Agent.
+- Differences found by compiling: 26.1 has the open screen and `setScreen` on `Minecraft` and
+  `Minecraft.getToastManager()`; 26.2 moved them to `Gui` (`screen()`, `setScreen`, `toastManager()`). Handled
+  with `//? if >=26.2` in `Compat`; nothing else needed a change.
+- The 26.1 JAR is built against 26.1 and also compiled against 26.1.1 and 26.1.2 (`-Pminecraft_version=… 
+  -Pfabric_api_version=…`), locally and in the CI job `patch-versions`.
+- CI and release collect `fabric/versions/*/build/libs/*.jar` into `dist/`.
+- `-Pmcapi.commonOnly=true` still skips Minecraft, but Gradle now needs the Stonecutter plugin (cached after the
+  first online build).
+- In-game (dev client, English, fresh run folders): 26.1: multiplayer button, overview, trend link, Bedrock server
+  page, copy address toast (the 26.1 toast path), Enter lookup, Java server page with icon and chart. 26.2:
+  multiplayer button, overview, Favorites tab. 26.3: multiplayer button with tooltip. No mod errors in the logs.
+- Not explained: in the first run of 26.1 and of 26.2 the multiplayer "Server Browser" button was drawn but took
+  no hover or clicks. It did not happen again in five later runs (26.1 twice, one of them with an empty run folder;
+  26.2 three times, one with the options reset, one without any debug code); a debug log of that screen showed the
+  button first in the click order. If players report it, look at the order of `Screen.children()` after other
+  mods add widgets.

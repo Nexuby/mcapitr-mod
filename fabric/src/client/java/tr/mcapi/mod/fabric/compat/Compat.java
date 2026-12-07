@@ -14,6 +14,9 @@ import net.minecraft.resources.Identifier;
  * Minecraft and Fabric API calls whose names or signatures differ between the supported Minecraft versions. Code
  * outside the {@code compat} package calls these instead of the version-specific APIs. Drawing is in {@link Ui}; screen
  * rendering and input events are bridged in {@code BrandedScreen}.
+ *
+ * <p>The {@code //? if} comments are Stonecutter conditions: each Minecraft version's build uncomments its own branch.
+ * The source is kept in the state of the newest version (see {@code fabric/stonecutter.gradle}).
  */
 public final class Compat {
 	public static final String MOD_ID = "liveserverbrowser";
@@ -28,16 +31,26 @@ public final class Compat {
 
 	/** The open screen, or {@code null} while playing. */
 	public static Screen currentScreen(Minecraft minecraft) {
+		//? if >=26.2 {
 		return minecraft.gui.screen();
+		//?} else
+		/*return minecraft.screen;*/
 	}
 
 	public static void setScreen(Minecraft minecraft, Screen screen) {
+		//? if >=26.2 {
 		minecraft.gui.setScreen(screen);
+		//?} else
+		/*minecraft.setScreen(screen);*/
 	}
 
 	/** Shows a vanilla system toast, replacing one of the same kind that is still visible. */
 	public static void toast(Minecraft minecraft, Component title, Component message) {
-		SystemToast.addOrUpdate(minecraft.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, message);
+		//? if >=26.2 {
+		var toasts = minecraft.gui.toastManager();
+		//?} else
+		/*var toasts = minecraft.getToastManager();*/
+		SystemToast.addOrUpdate(toasts, SystemToast.SystemToastId.PERIODIC_NOTIFICATION, title, message);
 	}
 
 	/** Whether a mouse button number from an input event is the left button (the numbering differs per version). */

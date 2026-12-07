@@ -42,7 +42,7 @@ Languages: English, Turkish, German and Spanish.
 
 | | Version |
 |---|---|
-| Minecraft | 26.3 (Java Edition) |
+| Minecraft | 26.1, 26.1.1, 26.1.2, 26.2, 26.3 (Java Edition) |
 | Fabric Loader | 0.20.1 or newer |
 | Fabric API | required |
 | Java | 25 |
@@ -51,9 +51,10 @@ The mod runs on the client only and does nothing on servers.
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.3.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and `liveserverbrowser-<version>.jar` into your
-   `mods` folder.
+1. Install [Fabric Loader](https://fabricmc.net/use/) for your Minecraft version.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the matching mod JAR into your `mods` folder. Each
+   JAR is for one Minecraft version range and says so in its name: `liveserverbrowser-<version>+26.1.jar` is for
+   26.1–26.1.2, `+26.2` for 26.2, `+26.3` for 26.3.
 3. Start the game and open **Multiplayer**.
 
 ## Privacy
@@ -78,11 +79,18 @@ Requires JDK 25.
 ./gradlew build
 ```
 
-The mod jar is written to `fabric/build/libs/`. To start a development client:
+One JAR per Minecraft version range is written to `fabric/versions/<minecraft>/build/libs/`. To start a
+development client for one version:
 
 ```sh
-./gradlew :fabric:runClient
+./gradlew :fabric:26.3:runClient
 ```
+
+The Fabric code is shared by all versions with [Stonecutter](https://stonecutter.kikugie.dev/): lines that differ
+between Minecraft versions are wrapped in `//? if >=26.2 {` comments, and each version's build uncomments its own
+branch. The checked-in source is in the 26.3 state. To edit another version in an IDE, run the Gradle task
+`Set active project to <version>` and run `Reset active project` before committing. Version-specific calls are kept
+in `fabric/src/client/java/tr/mcapi/mod/fabric/compat/` and `screen/BrandedScreen.java`.
 
 To build and test only the platform-independent module (no Minecraft download):
 

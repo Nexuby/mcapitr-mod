@@ -4,7 +4,7 @@ All notable changes to Live Server Browser are listed here. Versions follow [Sem
 
 ## [1.0.0] - unreleased
 
-First version, for Minecraft 26.3 with Fabric.
+First version, for Minecraft 26.1–26.3 with Fabric (one JAR per version range).
 
 ### Added
 

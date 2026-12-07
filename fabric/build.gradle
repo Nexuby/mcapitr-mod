@@ -1,6 +1,11 @@
-plugins {
-	id 'net.fabricmc.fabric-loom' version "${loom_version}"
-}
+// Runs once per Minecraft version listed in settings.gradle (Stonecutter). Per-version values come from
+// versions/<version>/gradle.properties: minecraft_version, fabric_api_version, java_version, minecraft_dependency.
+def obfuscated = sc.current.parsed.matches('<26')
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+def javaVersion = Integer.parseInt(project.java_version)
+
+version = "${project.mod_version}+${sc.current.version}"
 
 base {
 	archivesName = project.archives_base_name
@@ -19,14 +24,18 @@ loom {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	if (obfuscated) {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	} else {
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	}
 
 	implementation project(':common')
 	clientImplementation project(':common')
 }
-
-def javaVersion = Integer.parseInt(project.java_version)
 
 java {
 	sourceCompatibility = JavaVersion.toVersion(javaVersion)
@@ -37,12 +46,17 @@ tasks.withType(JavaCompile).configureEach {
 	options.release = javaVersion
 }
 
-processResources {
-	def version = project.version
-	inputs.property 'version', version
+// fabric.mod.json (main) and the mixin config (client) get the per-version values.
+tasks.withType(ProcessResources).configureEach {
+	def props = [
+			version             : project.version,
+			minecraft_dependency: project.minecraft_dependency,
+			java_version        : javaVersion,
+	]
+	inputs.properties props
 
-	filesMatching('fabric.mod.json') {
-		expand 'version': version
+	filesMatching(['fabric.mod.json', '*.mixins.json']) {
+		expand props
 	}
 }
 

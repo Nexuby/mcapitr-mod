@@ -4,9 +4,17 @@ pluginManagement {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
 		}
+		maven {
+			name = 'KikuGie'
+			url = 'https://maven.kikugie.dev/releases'
+		}
 		mavenCentral()
 		gradlePluginPortal()
 	}
+}
+
+plugins {
+	id 'dev.kikugie.stonecutter' version '0.10.1'
 }
 
 rootProject.name = 'mcapi-mod'
@@ -18,4 +26,15 @@ include 'common'
 def commonOnly = providers.gradleProperty('mcapi.commonOnly').getOrElse('false') == 'true'
 if (!commonOnly) {
 	include 'fabric'
+	// One Fabric build per Minecraft API range, from one source tree (docs/TECHNICAL_DECISIONS.md §7).
+	// The source in fabric/src is kept in the state of vcsVersion; versions/<v>/gradle.properties hold per-version
+	// dependencies.
+	stonecutter {
+		kotlinController = false
+		centralScript = 'build.gradle'
+		create('fabric') {
+			versions '26.1', '26.2', '26.3'
+			vcsVersion = '26.3'
+		}
+	}
 }

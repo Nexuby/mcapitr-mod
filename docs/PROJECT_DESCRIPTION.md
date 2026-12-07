@@ -41,7 +41,8 @@ uptime guarantee.
 
 ### Requirements
 
-Minecraft 26.3, Fabric Loader 0.20.1 or newer, Fabric API, Java 25. Client side only.
+Minecraft 26.1–26.3 (one file per version range), Fabric Loader 0.20.1 or newer, Fabric API, Java 25. Client side
+only.
 
 ### Links
 

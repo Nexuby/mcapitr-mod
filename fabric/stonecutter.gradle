@@ -1,0 +1,10 @@
+plugins {
+	id 'dev.kikugie.stonecutter'
+	// Applied per version in build.gradle: fabric-loom for unobfuscated 26.x, fabric-loom-remap for 1.21.x.
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+// The version whose code is uncommented in fabric/src. Switch with the "Set active project to …" tasks,
+// and run "Reset active project" before committing.
+stonecutter.active '26.3'
