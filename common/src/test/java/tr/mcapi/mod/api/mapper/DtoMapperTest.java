@@ -207,4 +207,11 @@ class DtoMapperTest {
 		assertEquals(DtoMapper.MAX_TEXT_LENGTH, DtoMapper.cleanText("x".repeat(1000)).length());
 		assertEquals("a", DtoMapper.cleanText("a§"));
 	}
+
+	@Test
+	void cleanTextCollapsesPaddedWhitespace() {
+		assertEquals("FREE DONATE /FREE >", DtoMapper.cleanText("  FREE   DONATE      /FREE >   "));
+		assertEquals("a b", DtoMapper.cleanText("a		b"));
+		assertNull(DtoMapper.cleanText("   "));
+	}
 }

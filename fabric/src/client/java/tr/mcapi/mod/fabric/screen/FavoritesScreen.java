@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -131,7 +132,7 @@ public final class FavoritesScreen extends TabbedScreen {
 			return true;
 		}
 		int index = list.rowAt(event.x(), event.y());
-		if (event.button() == 0 && index >= 0) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && index >= 0) {
 			list.select(index);
 			updateButtons();
 			if (doubleClick) {

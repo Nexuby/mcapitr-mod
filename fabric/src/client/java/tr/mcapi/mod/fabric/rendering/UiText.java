@@ -2,11 +2,14 @@ package tr.mcapi.mod.fabric.rendering;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import tr.mcapi.mod.api.exception.McapiApiException;
 import tr.mcapi.mod.domain.model.Availability;
@@ -92,6 +95,11 @@ public final class UiText {
 
 	/** "12 / 50 players | 1.21 | Java | checked 3 min ago" for list rows. */
 	public static String summaryLine(ServerSummary server, Locale locale, Instant now) {
+		return summaryLine(server, locale, now, null);
+	}
+
+	/** Same line with {@code afterPlayers} right after the player count, where a cut-off row still shows it. */
+	public static String summaryLine(ServerSummary server, Locale locale, Instant now, String afterPlayers) {
 		StringBuilder line = new StringBuilder();
 		if (server.playersOnline() != null) {
 			String max = server.playersMax() == null ? unknown().getString() : DisplayFormat.integer(server.playersMax(), locale);
@@ -99,6 +107,9 @@ public final class UiText {
 					DisplayFormat.integer(server.playersOnline(), locale), max).getString());
 		} else {
 			line.append(Component.translatable("liveserverbrowser.discover.row.players_unknown").getString());
+		}
+		if (afterPlayers != null) {
+			line.append("  |  ").append(afterPlayers);
 		}
 		if (server.version() != null) {
 			line.append("  |  ").append(server.version());
@@ -109,6 +120,23 @@ public final class UiText {
 					relativeTime(server.checkedAt(), now)).getString());
 		}
 		return line.toString();
+	}
+
+	/** Cuts {@code text} to {@code maxWidth} pixels and marks the cut with an ellipsis, so a shortened port never looks real. */
+	public static String fit(Font font, String text, int maxWidth) {
+		if (text == null || text.isEmpty() || font.width(text) <= maxWidth) {
+			return text == null ? "" : text;
+		}
+		String ellipsis = "…";
+		int room = maxWidth - font.width(ellipsis);
+		return room <= 0 ? "" : font.plainSubstrByWidth(text, room) + ellipsis;
+	}
+
+	/** Tooltips are wrapped; vanilla draws a long single-line tooltip past the screen edges. */
+	public static final int TOOLTIP_WIDTH = 220;
+
+	public static List<FormattedCharSequence> tooltipLines(Font font, Component text) {
+		return font.split(text, TOOLTIP_WIDTH);
 	}
 
 	public static Component unknown() {

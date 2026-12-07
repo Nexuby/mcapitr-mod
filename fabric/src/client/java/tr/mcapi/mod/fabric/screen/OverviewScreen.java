@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -14,7 +15,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
-import com.mojang.blaze3d.platform.InputConstants;
 
 import tr.mcapi.mod.domain.model.Availability;
 import tr.mcapi.mod.domain.model.Edition;
@@ -141,7 +141,7 @@ public final class OverviewScreen extends TabbedScreen {
 		int right = right();
 		int y = CONTENT_TOP + BUTTON_HEIGHT + 3;
 		if (lookupError != null) {
-			graphics.text(font, font.plainSubstrByWidth(lookupError.getString(), right - left), left, y, UiText.RED, false);
+			graphics.text(font, UiText.fit(font, lookupError.getString(), right - left), left, y, UiText.RED, false);
 		}
 		y += LINE + 2;
 
@@ -166,8 +166,8 @@ public final class OverviewScreen extends TabbedScreen {
 		for (Link link : links) {
 			if (mouseX >= link.x() && mouseX < link.x() + link.width() && mouseY >= link.y() - 1 && mouseY < link.y() + LINE - 1) {
 				graphics.horizontalLine(link.x(), link.x() + link.width() - 1, link.y() + font.lineHeight, UiText.ACCENT);
-				graphics.setTooltipForNextFrame(font, Component.translatable("liveserverbrowser.discover.row.tooltip",
-						link.server().address().toDisplayString()), mouseX, mouseY);
+				graphics.setTooltipForNextFrame(font, UiText.tooltipLines(font, Component.translatable("liveserverbrowser.discover.row.tooltip",
+						link.server().address().toDisplayString())), mouseX, mouseY);
 			}
 		}
 	}
@@ -264,15 +264,15 @@ public final class OverviewScreen extends TabbedScreen {
 	}
 
 	private int link(GuiGraphicsExtractor graphics, String text, String suffix, ServerSummary server, int x, int y, int width) {
-		String shown = font.plainSubstrByWidth(text, Math.max(20, width - font.width(suffix)));
+		String shown = UiText.fit(font, text, Math.max(20, width - font.width(suffix)));
 		graphics.text(font, shown, x, y, UiText.WHITE, false);
-		graphics.text(font, font.plainSubstrByWidth(suffix, width - font.width(shown)), x + font.width(shown), y, UiText.GRAY, false);
+		graphics.text(font, UiText.fit(font, suffix, width - font.width(shown)), x + font.width(shown), y, UiText.GRAY, false);
 		links.add(new Link(x, y, font.width(shown), server));
 		return y + LINE;
 	}
 
 	private int line(GuiGraphicsExtractor graphics, Component text, int x, int y, int width, int color) {
-		graphics.text(font, font.plainSubstrByWidth(text.getString(), width), x, y, color, false);
+		graphics.text(font, UiText.fit(font, text.getString(), width), x, y, color, false);
 		return y + LINE;
 	}
 
@@ -281,7 +281,7 @@ public final class OverviewScreen extends TabbedScreen {
 		if (super.mouseClicked(event, doubleClick)) {
 			return true;
 		}
-		if (event.button() == 0) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			for (Link link : links) {
 				if (event.x() >= link.x() && event.x() < link.x() + link.width() && event.y() >= link.y() - 1 && event.y() < link.y() + LINE - 1) {
 					minecraft.gui.setScreen(new ServerDetailScreen(context, this, link.server()));

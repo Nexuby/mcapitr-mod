@@ -80,12 +80,12 @@ public final class ServerRowList {
 			}
 			int textWidth = right - left - 12;
 			int badgeWidth = row.badge() == null ? 0 : font.width(row.badge());
-			graphics.text(font, font.plainSubstrByWidth(row.primary(), Math.max(10, textWidth - badgeWidth - 8)), left + 6, y + 3, UiText.WHITE, false);
+			graphics.text(font, UiText.fit(font, row.primary(), Math.max(10, textWidth - badgeWidth - 8)), left + 6, y + 3, UiText.WHITE, false);
 			if (row.badge() != null) {
 				graphics.text(font, row.badge(), right - 6 - badgeWidth, y + 3, row.badgeColor(), false);
 			}
 			if (row.secondary() != null) {
-				graphics.text(font, font.plainSubstrByWidth(row.secondary(), textWidth), left + 6, y + 13, UiText.GRAY, false);
+				graphics.text(font, UiText.fit(font, row.secondary(), textWidth), left + 6, y + 13, UiText.GRAY, false);
 			}
 		}
 		graphics.disableScissor();
@@ -97,7 +97,7 @@ public final class ServerRowList {
 			graphics.fill(right - 3, thumbY, right - 1, thumbY + thumb, 0x88FFFFFF);
 		}
 		if (hoveredIndex >= 0 && rows.get(hoveredIndex).tooltip() != null) {
-			graphics.setTooltipForNextFrame(font, rows.get(hoveredIndex).tooltip(), mouseX, mouseY);
+			graphics.setTooltipForNextFrame(font, UiText.tooltipLines(font, rows.get(hoveredIndex).tooltip()), mouseX, mouseY);
 		}
 		return hoveredIndex;
 	}

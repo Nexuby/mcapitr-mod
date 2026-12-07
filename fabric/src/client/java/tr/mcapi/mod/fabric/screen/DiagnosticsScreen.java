@@ -125,7 +125,7 @@ public final class DiagnosticsScreen extends BrandedScreen {
 			};
 			graphics.text(font, Component.literal("[").append(result).append("] "), left, y, color, false);
 			int indent = font.width(Component.literal("[").append(result).append("] "));
-			graphics.text(font, font.plainSubstrByWidth(stepName.getString() + detail, textWidth - indent), left + indent, y, UiText.WHITE, false);
+			graphics.text(font, UiText.fit(font, stepName.getString() + detail, textWidth - indent), left + indent, y, UiText.WHITE, false);
 			y += LINE;
 			if (step.code() != null) {
 				Component explanation = KNOWN_CODES.contains(step.code())
@@ -162,7 +162,7 @@ public final class DiagnosticsScreen extends BrandedScreen {
 	}
 
 	private int drawLine(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color) {
-		graphics.text(font, font.plainSubstrByWidth(text.getString(), maxWidth), x, y, color, false);
+		graphics.text(font, UiText.fit(font, text.getString(), maxWidth), x, y, color, false);
 		return y + LINE;
 	}
 

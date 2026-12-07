@@ -44,23 +44,21 @@ public final class TrendingScreen extends PagedServerScreen<TrendPage> {
 			ServerSummary server = trend.server();
 			Component badge = trend.trendScore() == null ? UiText.availability(server.availability())
 					: Component.translatable("liveserverbrowser.trending.score", DisplayFormat.rounded(trend.trendScore(), locale));
-			StringBuilder second = new StringBuilder(UiText.summaryLine(server, locale, now));
-			if (trend.dailyGrowth() != null) {
-				second.append("  |  ").append(Component.translatable("liveserverbrowser.trending.interest",
-						signedPercent(trend.dailyGrowth(), locale)).getString());
-			}
+			String interest = trend.dailyGrowth() == null ? null
+					: Component.translatable("liveserverbrowser.trending.interest", signedPercent(trend.dailyGrowth(), locale)).getString();
+			String second = UiText.summaryLine(server, locale, now, interest);
 			Component tooltip = Component.translatable("liveserverbrowser.trending.tooltip",
 					trend.recordPlayers() == null ? UiText.unknown() : Component.literal(DisplayFormat.integer(trend.recordPlayers(), locale)),
 					trend.observedOnlinePercentage() == null ? UiText.unknown() : UiText.percent(trend.observedOnlinePercentage(), locale));
 			rows.add(new ServerRowList.Row("#" + trend.rank() + "  " + server.address().toDisplayString(), badge, UiText.ACCENT,
-					second.toString(), tooltip));
+					second, tooltip));
 		}
 		return rows;
 	}
 
 	private static String signedPercent(double value, Locale locale) {
-		String number = DisplayFormat.oneDecimal(Math.abs(value), locale);
-		return (value > 0 ? "+" : value < 0 ? "-" : "") + number + "%";
+		// The percent sign follows the language file (Turkish writes it first: +%50).
+		return (value > 0 ? "+" : value < 0 ? "-" : "") + UiText.percent(Math.abs(value), locale).getString();
 	}
 
 	@Override

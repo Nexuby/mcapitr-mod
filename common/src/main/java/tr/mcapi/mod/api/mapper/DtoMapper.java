@@ -340,6 +340,13 @@ public final class DtoMapper {
 				i++; // skip the formatting code character as well
 				continue;
 			}
+			if (Character.isWhitespace(c) || Character.isSpaceChar(c)) {
+				// Runs of spaces and tabs (servers pad version names) are collapsed to one.
+				if (!out.isEmpty() && out.charAt(out.length() - 1) != ' ') {
+					out.append(' ');
+				}
+				continue;
+			}
 			if (Character.isISOControl(c) || Character.getType(c) == Character.FORMAT) {
 				continue;
 			}

@@ -30,6 +30,8 @@ public final class MultiplayerScreenIntegration {
 				.bounds(scaledWidth - width - MARGIN, MARGIN, width, BUTTON_HEIGHT)
 				.tooltip(Tooltip.create(Component.translatable("liveserverbrowser.button.open.tooltip")))
 				.build();
-		Screens.getWidgets(screen).add(button);
+		// Inserted first: Screen#mouseClicked gives the click to the first child that accepts it, and on 26.3 a
+		// vanilla element earlier in the list took clicks at this position (found in the dev client on 2026-12-07).
+		Screens.getWidgets(screen).add(0, button);
 	}
 }

@@ -149,8 +149,28 @@ method names used by the new screens were checked with `javap` against Loom's
 `minecraft-client.jar` (for example `ConnectScreen.startConnecting`, `ServerList#add/save`,
 `ConfirmLinkScreen.confirmLinkNow`, `SystemToast.addOrUpdate`, `EditBox#setHint`).
 
-Verified on 2026-12-07: `./gradlew build` → BUILD SUCCESSFUL; 142 common tests, 0 failures, 0 skipped.
-**The game was not launched**; nothing below has been tried in game.
+Verified on 2026-12-07: `./gradlew build` → BUILD SUCCESSFUL; 143 common tests, 0 failures, 0 skipped.
+
+### In-game test (2026-12-07, `./gradlew :fabric:runClient`, Windows, offline dev account)
+Tried by clicking through the dev client at GUI scale 3 (about 510×250 scaled pixels), in English and Turkish:
+multiplayer button, overview (stats, top trends, favorites, opened this session), trending, discover, favorites,
+server detail for Java and Bedrock (`geo.hivebedrock.network:19132`), 24h and 7d charts with hover, diagnostics,
+favorite toggle (file written to `run/config/liveserverbrowser/favorites.json`), add to server list (entry shown in
+the vanilla list), "Open on web" link confirmation (cancelled), private address refused before any request.
+**Not tried:** joining a server (would connect a dev account to a third-party server), copy to clipboard result,
+30d chart, favorites reorder/remove buttons, de_de/es_es, very small or very large windows, no network.
+
+Bugs found and fixed in that session:
+- Minecraft 26.3 uses SDL mouse numbering: left click is `InputConstants.MOUSE_BUTTON_LEFT` = 1, not 0. Every
+  custom click handler (overview links, list rows, favorites, footer link) ignored clicks.
+- The multiplayer-screen button did not react; it is now inserted first in the screen's widget list.
+- Server detail: the info lines left no room, so the chart was silently skipped. Wide screens now use two columns
+  (info left, history right) and long lines wrap.
+- Long tooltips ran past both screen edges; tooltips are wrapped at 220 px.
+- Cut text now ends with "…" (a cut address looked like a real port, e.g. `…serverpit.com:19`).
+- Trend rows: "Interest" was cut off; it now follows the player count and uses the language's percent format.
+- Padded version names from servers are collapsed to single spaces (`DtoMapper.cleanText`).
+Known: on narrow layouts the history title cuts the time zone name ("Player history (local time, E…").
 
 ### Screens
 All screens share a tab bar (Overview / Discover / Trending / Favorites) and the MCAPI.TR footer.
@@ -169,5 +189,5 @@ equal key sets). Cache TTLs added: trends 5 min, stats 10 min, diagnostics 60 s.
 
 ### Still not done
 Compare, notifications, HUD, session tracking, settings screen/config, keybinding, server icons,
-diagnostics from the disconnect screen, CI/CD, README/CHANGELOG/release texts, LICENSE file, in-game test
-(`./gradlew :fabric:runClient`).
+diagnostics from the disconnect screen, CI/CD, README/CHANGELOG/release texts, LICENSE file, and the untested
+items listed above.

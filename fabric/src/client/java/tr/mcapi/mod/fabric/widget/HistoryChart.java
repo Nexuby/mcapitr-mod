@@ -99,7 +99,7 @@ public final class HistoryChart {
 			int left = plotLeft + (int) Math.floor(index * slotWidth);
 			int right = Math.max(left + 1, plotLeft + (int) Math.floor((index + 1) * slotWidth));
 			graphics.fill(left, plotTop, right, plotBottom, HOVER_COLOR);
-			graphics.setTooltipForNextFrame(font, tooltip(slots.get(index), series.bucket(), locale), mouseX, mouseY);
+			graphics.setTooltipForNextFrame(font, UiText.tooltipLines(font, tooltip(slots.get(index), series.bucket(), locale)), mouseX, mouseY);
 		}
 	}
 

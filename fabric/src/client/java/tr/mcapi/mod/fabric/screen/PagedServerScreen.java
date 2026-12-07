@@ -3,6 +3,7 @@ package tr.mcapi.mod.fabric.screen;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -169,7 +170,7 @@ abstract class PagedServerScreen<P> extends TabbedScreen {
 		if (super.mouseClicked(event, doubleClick)) {
 			return true;
 		}
-		if (event.button() == 0 && state instanceof LoadState.Loaded<P> loaded) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && state instanceof LoadState.Loaded<P> loaded) {
 			int index = list.rowAt(event.x(), event.y());
 			List<ServerSummary> servers = servers(loaded.value());
 			if (index >= 0 && index < servers.size()) {

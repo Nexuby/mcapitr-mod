@@ -2,6 +2,7 @@ package tr.mcapi.mod.fabric.screen;
 
 import java.net.URI;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -74,7 +75,7 @@ public abstract class BrandedScreen extends Screen {
 		graphics.text(font, line, left, promoY(), hovered ? UiText.ACCENT : UiText.GRAY, false);
 		if (hovered) {
 			graphics.horizontalLine(left, left + lineWidth - 1, promoY() + font.lineHeight, UiText.ACCENT);
-			graphics.setTooltipForNextFrame(font, Component.translatable("liveserverbrowser.promo.tooltip"), mouseX, mouseY);
+			graphics.setTooltipForNextFrame(font, UiText.tooltipLines(font, Component.translatable("liveserverbrowser.promo.tooltip")), mouseX, mouseY);
 		}
 	}
 
@@ -87,7 +88,7 @@ public abstract class BrandedScreen extends Screen {
 		if (super.mouseClicked(event, doubleClick)) {
 			return true;
 		}
-		if (event.button() == 0 && isOverPromo(event.x(), event.y())) {
+		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && isOverPromo(event.x(), event.y())) {
 			openMcapi(null);
 			return true;
 		}

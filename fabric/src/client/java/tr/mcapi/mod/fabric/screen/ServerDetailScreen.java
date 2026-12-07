@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import tr.mcapi.mod.api.endpoint.ApiEndpoints;
 import tr.mcapi.mod.api.exception.McapiApiException;
@@ -43,6 +44,11 @@ public final class ServerDetailScreen extends BrandedScreen {
 	private static final int MAX_WIDTH = 440;
 	private static final int MAX_MOTD_LINES = 2;
 	private static final int ACTION_ROWS_HEIGHT = 24;
+	/** From this content width on, server info and history sit side by side so the chart gets real height. */
+	private static final int SPLIT_MIN_WIDTH = 460;
+	private static final int SPLIT_MAX_WIDTH = 640;
+	private static final int INFO_COLUMN_MAX_WIDTH = 220;
+	private static final int PERIOD_BUTTON_WIDTH = 34;
 
 	private final ServerSummary server;
 	private final ServerDataService data;
@@ -67,12 +73,18 @@ public final class ServerDetailScreen extends BrandedScreen {
 		context.services().recent().add(server);
 	}
 
+	private boolean splitLayout() {
+		return width - 20 >= SPLIT_MIN_WIDTH;
+	}
+
 	private int contentLeft() {
-		return Math.max(10, width / 2 - MAX_WIDTH / 2);
+		int max = splitLayout() ? SPLIT_MAX_WIDTH : MAX_WIDTH;
+		return Math.max(10, width / 2 - max / 2);
 	}
 
 	private int contentRight() {
-		return Math.min(width - 10, width / 2 + MAX_WIDTH / 2);
+		int max = splitLayout() ? SPLIT_MAX_WIDTH : MAX_WIDTH;
+		return Math.min(width - 10, width / 2 + max / 2);
 	}
 
 	@Override
@@ -121,7 +133,7 @@ public final class ServerDetailScreen extends BrandedScreen {
 				b -> onClose()).bounds(x0 + 3 * (buttonWidth + gap), row2, buttonWidth, BUTTON_HEIGHT).build());
 
 		periodButtons.clear();
-		int periodWidth = 34;
+		int periodWidth = PERIOD_BUTTON_WIDTH;
 		int px = contentRight() - (periodWidth + 2) * HistoryPeriod.values().length + 2;
 		for (HistoryPeriod value : HistoryPeriod.values()) {
 			Button button = addRenderableWidget(Button.builder(Component.translatable("liveserverbrowser.period." + value.apiValue()),
@@ -220,19 +232,22 @@ public final class ServerDetailScreen extends BrandedScreen {
 		Locale locale = UiText.locale(minecraft);
 		Instant now = Instant.now();
 		int left = contentLeft();
-		int textWidth = contentRight() - left;
+		int right = contentRight();
+		boolean split = splitLayout();
+		int infoWidth = split ? Math.min(INFO_COLUMN_MAX_WIDTH, (right - left) * 2 / 5) : right - left;
 
 		extractBrandHeader(graphics);
 		int y = 22;
-		graphics.text(font, Component.translatable("liveserverbrowser.detail.edition", UiText.edition(server.edition())), left, y, UiText.GRAY, false);
-		y += LINE;
-		y = drawStatus(graphics, locale, now, left, textWidth, y);
-		historyTop = y + 4;
+		y = drawLine(graphics, Component.translatable("liveserverbrowser.detail.edition", UiText.edition(server.edition())),
+				left, y, infoWidth, UiText.GRAY);
+		y = drawStatus(graphics, locale, now, left, infoWidth, y);
+		int historyLeft = split ? left + infoWidth + 12 : left;
+		historyTop = split ? 25 : y + 4;
 		for (Button button : periodButtons.values()) {
 			button.setY(historyTop - 3);
 			button.visible = true;
 		}
-		drawHistory(graphics, locale, left, textWidth, historyTop, mouseX, mouseY);
+		drawHistory(graphics, locale, historyLeft, right - historyLeft, historyTop, mouseX, mouseY);
 
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 		extractPromoFooter(graphics, mouseX, mouseY);
@@ -314,7 +329,9 @@ public final class ServerDetailScreen extends BrandedScreen {
 
 	private void drawHistory(GuiGraphicsExtractor graphics, Locale locale, int left, int textWidth, int top, int mouseX, int mouseY) {
 		int bottomLimit = contentBottom();
-		graphics.text(font, Component.translatable("liveserverbrowser.history.title", zone.getId()), left, top, UiText.WHITE, false);
+		int titleWidth = textWidth - (PERIOD_BUTTON_WIDTH + 2) * HistoryPeriod.values().length - 4;
+		graphics.text(font, UiText.fit(font, Component.translatable("liveserverbrowser.history.title", zone.getId()).getString(), titleWidth),
+				left, top, UiText.WHITE, false);
 		int y = top + LINE + 2;
 		switch (history) {
 			case LoadState.Loading<ServerHistory> _ ->
@@ -335,21 +352,23 @@ public final class ServerDetailScreen extends BrandedScreen {
 					drawLine(graphics, Component.translatable("liveserverbrowser.history.no_points"), left, y, textWidth, UiText.GRAY);
 					return;
 				}
-				int footerLines = 2;
+				HistorySummary summary = loaded.value().summary();
+				Component peak = summary.peakPlayers() == null ? UiText.unknown() : Component.literal(DisplayFormat.rounded(summary.peakPlayers(), locale));
+				Component online = summary.observedOnlinePercentage() == null ? UiText.unknown() : UiText.percent(summary.observedOnlinePercentage(), locale);
+				Component coverage = summary.coveragePercentage() == null ? UiText.unknown() : UiText.percent(summary.coveragePercentage(), locale);
+				Component summaryText = Component.translatable("liveserverbrowser.history.summary", peak, online, coverage);
+				int noteColor = loaded.stale() ? UiText.YELLOW : UiText.DARK_GRAY;
+				Component note = loaded.stale()
+						? Component.translatable("liveserverbrowser.state.stale", UiText.relativeTime(loaded.storedAt(), Instant.now()))
+						: Component.translatable("liveserverbrowser.history.note");
+				// The text under the chart is wrapped, so the chart takes whatever height is left above it.
+				int footerLines = font.split(summaryText, textWidth).size() + font.split(note, textWidth).size();
 				int chartBottom = bottomLimit - footerLines * LINE;
 				if (chartBottom - y >= 36) {
 					chart.render(graphics, font, locale, series, left, y, textWidth, chartBottom - y, mouseX, mouseY);
 					y = chartBottom + 2;
 				}
-				HistorySummary summary = loaded.value().summary();
-				Component peak = summary.peakPlayers() == null ? UiText.unknown() : Component.literal(DisplayFormat.rounded(summary.peakPlayers(), locale));
-				Component online = summary.observedOnlinePercentage() == null ? UiText.unknown() : UiText.percent(summary.observedOnlinePercentage(), locale);
-				Component coverage = summary.coveragePercentage() == null ? UiText.unknown() : UiText.percent(summary.coveragePercentage(), locale);
-				y = drawLine(graphics, Component.translatable("liveserverbrowser.history.summary", peak, online, coverage), left, y, textWidth, UiText.WHITE);
-				int noteColor = loaded.stale() ? UiText.YELLOW : UiText.DARK_GRAY;
-				Component note = loaded.stale()
-						? Component.translatable("liveserverbrowser.state.stale", UiText.relativeTime(loaded.storedAt(), Instant.now()))
-						: Component.translatable("liveserverbrowser.history.note");
+				y = drawLine(graphics, summaryText, left, y, textWidth, UiText.WHITE);
 				drawLine(graphics, note, left, y, textWidth, noteColor);
 			}
 			case null -> {
@@ -357,10 +376,13 @@ public final class ServerDetailScreen extends BrandedScreen {
 		}
 	}
 
-	/** Draws one line, cut to the available width, and returns the next line's y. */
+	/** Draws text wrapped to the available width and returns the y below it. */
 	private int drawLine(GuiGraphicsExtractor graphics, Component text, int x, int y, int maxWidth, int color) {
-		graphics.text(font, font.plainSubstrByWidth(text.getString(), maxWidth), x, y, color, false);
-		return y + LINE;
+		for (FormattedCharSequence line : font.split(text, Math.max(20, maxWidth))) {
+			graphics.text(font, line, x, y, color, false);
+			y += LINE;
+		}
+		return y;
 	}
 
 	@Override
