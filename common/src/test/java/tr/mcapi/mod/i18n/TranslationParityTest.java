@@ -40,7 +40,7 @@ class TranslationParityTest {
 			"SRV_UNAVAILABLE", "SRV_LOOKUP_ERROR", "CONNECTION_REFUSED", "CONNECTION_CLOSED", "NETWORK_ERROR", "TIMEOUT",
 			"UDP_NO_RESPONSE", "INVALID_RESPONSE");
 	private static final Pattern PLACEHOLDER = Pattern.compile("%(?:(\\d+)\\$)?([A-Za-z%]|$)");
-	private static final Pattern KEY_LITERAL = Pattern.compile("\"(mcapitr\\.[a-z0-9_.]+[a-z0-9_])\"");
+	private static final Pattern KEY_LITERAL = Pattern.compile("\"(liveserverbrowser\\.[a-z0-9_.]+[a-z0-9_])\"");
 
 	private static Path langDir() {
 		String dir = System.getProperty("mcapi.langDir");
@@ -99,16 +99,16 @@ class TranslationParityTest {
 	void keysBuiltFromEnumsExist() throws IOException {
 		Map<String, String> en = load("en_us");
 		for (McapiApiException.Kind kind : McapiApiException.Kind.values()) {
-			assertTrue(en.containsKey("mcapitr.error." + kind.name().toLowerCase(Locale.ROOT)), kind.name());
+			assertTrue(en.containsKey("liveserverbrowser.error." + kind.name().toLowerCase(Locale.ROOT)), kind.name());
 		}
 		for (Availability availability : Availability.values()) {
-			assertTrue(en.containsKey("mcapitr.availability." + availability.name().toLowerCase(Locale.ROOT)), availability.name());
+			assertTrue(en.containsKey("liveserverbrowser.availability." + availability.name().toLowerCase(Locale.ROOT)), availability.name());
 		}
 		for (Edition edition : Edition.values()) {
-			assertTrue(en.containsKey("mcapitr.edition." + edition.name().toLowerCase(Locale.ROOT)), edition.name());
+			assertTrue(en.containsKey("liveserverbrowser.edition." + edition.name().toLowerCase(Locale.ROOT)), edition.name());
 		}
 		for (String reason : REASON_CODES) {
-			assertTrue(en.containsKey("mcapitr.reason." + reason), reason);
+			assertTrue(en.containsKey("liveserverbrowser.reason." + reason), reason);
 		}
 	}
 

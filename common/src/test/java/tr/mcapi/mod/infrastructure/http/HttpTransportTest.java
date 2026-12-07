@@ -26,7 +26,7 @@ import tr.mcapi.mod.testsupport.MockApiServer;
 import tr.mcapi.mod.testsupport.TestSettings;
 
 class HttpTransportTest {
-	private static final String UA = "MCAPI.TR-Minecraft-Mod/1.0.0 (Fabric; Minecraft/26.3)";
+	private static final String UA = "LiveServerBrowser/1.0.0 (MCAPI.TR; Fabric; Minecraft/26.3)";
 
 	private MockApiServer server;
 	private HttpTransport transport;

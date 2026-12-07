@@ -1,12 +1,12 @@
 package tr.mcapi.mod.util;
 
-/** Builds the User-Agent required by the specification. Contains no user or account data. */
+/** Builds the User-Agent that identifies the mod to MCAPI.TR. Contains no user or account data. */
 public final class UserAgent {
 	private UserAgent() {
 	}
 
 	public static String of(String modVersion, String loader, String minecraftVersion) {
-		return "MCAPI.TR-Minecraft-Mod/" + clean(modVersion) + " (" + clean(loader) + "; Minecraft/" + clean(minecraftVersion) + ")";
+		return "LiveServerBrowser/" + clean(modVersion) + " (MCAPI.TR; " + clean(loader) + "; Minecraft/" + clean(minecraftVersion) + ")";
 	}
 
 	private static String clean(String value) {

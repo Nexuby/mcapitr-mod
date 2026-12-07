@@ -65,7 +65,7 @@ public final class HttpTransport implements AutoCloseable {
 				.followRedirects(HttpClient.Redirect.NEVER)
 				.build();
 		this.scheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
-			Thread thread = new Thread(runnable, "mcapitr-http-retry");
+			Thread thread = new Thread(runnable, "liveserverbrowser-http-retry");
 			thread.setDaemon(true);
 			return thread;
 		});

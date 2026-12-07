@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 
 import tr.mcapi.mod.api.client.McapiApiClient;
+import tr.mcapi.mod.api.dto.DiagnosticsResponseDto;
 import tr.mcapi.mod.api.dto.HistoryDataDto;
 import tr.mcapi.mod.api.dto.HistoryPointDto;
 import tr.mcapi.mod.api.dto.HistoryResponseDto;
@@ -17,16 +18,23 @@ import tr.mcapi.mod.api.dto.SavedServerDto;
 import tr.mcapi.mod.api.dto.SavedServersMetaDto;
 import tr.mcapi.mod.api.dto.SavedServersResponseDto;
 import tr.mcapi.mod.api.dto.ServerStatusDto;
+import tr.mcapi.mod.api.dto.StatsDto;
+import tr.mcapi.mod.api.dto.TrendResponseDto;
+import tr.mcapi.mod.api.dto.TrendServerDto;
 import tr.mcapi.mod.api.exception.McapiApiException;
 import tr.mcapi.mod.domain.model.Availability;
+import tr.mcapi.mod.domain.model.Diagnosis;
 import tr.mcapi.mod.domain.model.DiscoverPage;
 import tr.mcapi.mod.domain.model.Edition;
+import tr.mcapi.mod.domain.model.GlobalStats;
 import tr.mcapi.mod.domain.model.HistoryPeriod;
 import tr.mcapi.mod.domain.model.HistoryPoint;
 import tr.mcapi.mod.domain.model.HistorySummary;
 import tr.mcapi.mod.domain.model.ServerHistory;
 import tr.mcapi.mod.domain.model.ServerStatus;
 import tr.mcapi.mod.domain.model.ServerSummary;
+import tr.mcapi.mod.domain.model.TrendPage;
+import tr.mcapi.mod.domain.model.TrendServer;
 import tr.mcapi.mod.validation.InvalidServerAddressException;
 import tr.mcapi.mod.validation.ServerAddress;
 
@@ -67,17 +75,8 @@ public final class DtoMapper {
 	/** Returns {@code null} when the entry has no usable public address. */
 	static ServerSummary toServerSummary(SavedServerDto dto) {
 		Edition edition = Edition.fromApi(dto.edition());
-		ServerAddress address;
-		try {
-			if (dto.hostname() != null && !dto.hostname().isBlank()) {
-				int port = dto.port() != null ? dto.port() : edition.defaultPort();
-				address = ServerAddress.of(dto.hostname(), port);
-			} else if (dto.address() != null) {
-				address = ServerAddress.parse(dto.address());
-			} else {
-				return null;
-			}
-		} catch (InvalidServerAddressException | IllegalArgumentException e) {
+		ServerAddress address = addressOf(dto.hostname(), dto.address(), dto.port(), edition);
+		if (address == null) {
 			return null;
 		}
 		return new ServerSummary(
@@ -156,6 +155,143 @@ public final class DtoMapper {
 			}
 		}
 		return new ServerHistory(period, from, to, data.bucketSeconds(), summary, points, cleanText(data.measurement()));
+	}
+
+	/** Builds a validated address from {@code hostname}+{@code port} or {@code address}; {@code null} if unusable. */
+	static ServerAddress addressOf(String hostname, String address, Integer port, Edition edition) {
+		try {
+			if (hostname != null && !hostname.isBlank()) {
+				return ServerAddress.of(hostname, port != null ? port : edition.defaultPort());
+			}
+			if (address != null) {
+				return ServerAddress.parse(address);
+			}
+		} catch (InvalidServerAddressException | IllegalArgumentException e) {
+			return null;
+		}
+		return null;
+	}
+
+	public static TrendPage toTrendPage(TrendResponseDto dto, int requestedPage, int pageSize) {
+		if (dto.data() == null) {
+			throw malformed("trends response has no data array");
+		}
+		SavedServersMetaDto meta = dto.meta();
+		int page = meta != null && meta.page() != null && meta.page() >= 1 ? meta.page() : requestedPage;
+		List<TrendServer> servers = new ArrayList<>(dto.data().size());
+		int skipped = 0;
+		int position = 0;
+		for (TrendServerDto item : dto.data()) {
+			position++;
+			TrendServer server = item == null ? null : toTrendServer(item, (page - 1) * pageSize + position);
+			if (server == null) {
+				skipped++;
+			} else {
+				servers.add(server);
+			}
+		}
+		Integer nextPage = meta != null && meta.nextPage() != null && meta.nextPage() > page ? meta.nextPage() : null;
+		boolean hasNext = nextPage != null && !Boolean.FALSE.equals(meta.hasNext());
+		return new TrendPage(servers, page, nextPage, hasNext, skipped);
+	}
+
+	static TrendServer toTrendServer(TrendServerDto dto, int rank) {
+		Edition edition = Edition.fromApi(dto.edition());
+		ServerAddress address = addressOf(dto.hostname(), dto.address(), dto.port(), edition);
+		if (address == null) {
+			return null;
+		}
+		Availability availability = Boolean.TRUE.equals(dto.online())
+				? (Boolean.TRUE.equals(dto.stale()) ? Availability.STALE : Availability.ONLINE)
+				: Boolean.FALSE.equals(dto.online()) ? Availability.OFFLINE : Availability.UNKNOWN;
+		Instant checkedAt = parseInstant(dto.checkedAt());
+		ServerSummary summary = new ServerSummary(dto.serverId(), address, edition, availability,
+				nonNegative(dto.playersOnline()), nonNegative(dto.playersMax()), cleanText(dto.version()), null, checkedAt, checkedAt);
+		return new TrendServer(rank, summary, finite(dto.trendScore()), finite(dto.dailyGrowth()),
+				nonNegative(dto.recordPlayers()), percentage(dto.observedOnlinePercentage()));
+	}
+
+	public static GlobalStats toGlobalStats(StatsDto dto) {
+		return new GlobalStats(nonNegative(dto.onlineServers()), nonNegative(dto.offlineServers()),
+				nonNegative(dto.activePlayers()), nonNegative(dto.serverQueries()));
+	}
+
+	public static Diagnosis toDiagnosis(DiagnosticsResponseDto dto) {
+		DiagnosticsResponseDto.Data data = dto.data();
+		if (data == null || data.state() == null) {
+			throw malformed("diagnostics response has no data");
+		}
+		List<Diagnosis.Step> steps = new ArrayList<>();
+		if (data.steps() != null) {
+			for (DiagnosticsResponseDto.Step step : data.steps()) {
+				if (step == null || step.id() == null || steps.size() >= 8) {
+					continue;
+				}
+				steps.add(new Diagnosis.Step(code(step.id()), stepResult(step.state()), code(step.code()), stepDetail(step)));
+			}
+		}
+		DiagnosticsResponseDto.Server server = data.server();
+		DiagnosticsResponseDto.Target target = data.target();
+		return new Diagnosis(
+				code(data.state()),
+				target == null ? null : cleanText(target.host()),
+				target == null ? null : nonNegative(target.port()),
+				parseInstant(data.checkedAt()),
+				nonNegative(data.durationMs()),
+				steps,
+				server != null && Boolean.TRUE.equals(server.valid()),
+				server == null ? null : code(server.code()),
+				server == null ? null : nonNegative(server.latencyMs()),
+				server == null ? null : cleanText(server.version()),
+				server == null ? null : nonNegative(server.playersOnline()),
+				server == null ? null : nonNegative(server.playersMax()));
+	}
+
+	static Diagnosis.StepResult stepResult(String state) {
+		if (state == null) {
+			return Diagnosis.StepResult.UNKNOWN;
+		}
+		return switch (state.toLowerCase(Locale.ROOT)) {
+			case "ok" -> Diagnosis.StepResult.PASSED;
+			case "warning" -> Diagnosis.StepResult.WARNING;
+			case "failed" -> Diagnosis.StepResult.FAILED;
+			case "skipped" -> Diagnosis.StepResult.SKIPPED;
+			default -> Diagnosis.StepResult.UNKNOWN;
+		};
+	}
+
+	/** Only the IP list / IP and port are shown; anything else in {@code details} is ignored. */
+	private static String stepDetail(DiagnosticsResponseDto.Step step) {
+		if (step.details() == null) {
+			return null;
+		}
+		Object addresses = step.details().get("addresses");
+		if (addresses instanceof List<?> list && !list.isEmpty()) {
+			return cleanText(String.valueOf(list.get(0)) + (list.size() > 1 ? " +" + (list.size() - 1) : ""));
+		}
+		Object ip = step.details().get("ip");
+		Object port = step.details().get("port");
+		if (ip != null) {
+			String portText = port instanceof Number n ? ":" + n.intValue() : "";
+			return cleanText(ip + portText);
+		}
+		return null;
+	}
+
+	/** Keeps a machine code such as {@code DNS_RESOLVED} only if it looks like one. */
+	static String code(String value) {
+		if (value == null || value.length() > 40 || !value.matches("[A-Za-z0-9_]+")) {
+			return null;
+		}
+		return value;
+	}
+
+	private static Long nonNegative(Long value) {
+		return value == null || value < 0 ? null : value;
+	}
+
+	private static Double finite(Double value) {
+		return value == null || value.isNaN() || value.isInfinite() ? null : value;
 	}
 
 	static Availability availabilityFromStatusText(String status) {

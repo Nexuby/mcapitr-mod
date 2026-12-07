@@ -10,7 +10,7 @@ loom {
 	splitEnvironmentSourceSets()
 
 	mods {
-		"mcapitr" {
+		"liveserverbrowser" {
 			sourceSet sourceSets.main
 			sourceSet sourceSets.client
 		}

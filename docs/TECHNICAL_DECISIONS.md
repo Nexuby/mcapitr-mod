@@ -99,6 +99,7 @@ server detail (`/status`) → 24 h history chart (`/history?period=24h`). Englis
 
 Not implemented yet: Trending, Favorites, Compare, Diagnostics, Notifications, HUD, session tracking,
 settings screen and config files, icons, join / add-to-list actions, de_de / es_es, CI/CD, release docs.
+(Superseded by §6: several of these were added on 2026-12-07.)
 
 ## 5. Build environment limitation (2026-12-06)
 
@@ -119,6 +120,54 @@ Verified results at the end of the session:
 - Fabric `javac` type check (release 25, `-Xlint` defaults) → exit 0. A negative check (calling the pre-26.3
   `Minecraft#setScreen`) failed as expected, which shows the check really resolves against the 26.3 jar.
 
+(§5 is superseded by §6: the Fabric module now builds.)
+
 Still required before any release: allow the Loom / Fabric Loader / Fabric API / Minecraft asset downloads,
 run `gradlew build`, launch the 26.3 client with `gradlew :fabric:runClient`, and test the three screens in game
 (button placement, pagination, detail, chart, Turkish and English text, behaviour without network).
+
+## 6. Live Server Browser (2026-12-07)
+
+### Name
+The owner decided that MCAPI.TR is the second name, not the first: the mod is called **Live Server Browser**
+(mod id `liveserverbrowser`, jar `liveserverbrowser-<version>.jar`) and will be published as
+"Live Server Browser - MCAPI.TR". The name describes what the mod does instead of trying to be a brand.
+The Modrinth search API returned no project with that name or slug on 2026-12-07; CurseForge could not be
+checked (Cloudflare challenge). Check both again right before publishing.
+
+MCAPI.TR stays visible as the data source: the User-Agent is
+`LiveServerBrowser/<version> (MCAPI.TR; Fabric; Minecraft/<mc>)`, every screen has a clickable footer
+"Live data by MCAPI.TR · free server status API · mcapi.tr" (opens through Minecraft's link confirmation),
+the overview has a short MCAPI.TR card, and server details have "Open on web" (`https://mcapi.tr/<address>`).
+`fabric.mod.json` says `"license": "MIT"`; the spec marks MIT as a proposal that the owner must approve
+before release. There is no LICENSE file yet.
+
+### Build
+`./gradlew build` (with network) builds `common` and `fabric` with Loom 1.19.7 + Gradle 9.9.1 and produces
+`fabric/build/libs/liveserverbrowser-1.0.0.jar` (common classes, four language files, icon). Minecraft 26.3
+method names used by the new screens were checked with `javap` against Loom's
+`minecraft-client.jar` (for example `ConnectScreen.startConnecting`, `ServerList#add/save`,
+`ConfirmLinkScreen.confirmLinkNow`, `SystemToast.addOrUpdate`, `EditBox#setHint`).
+
+Verified on 2026-12-07: `./gradlew build` → BUILD SUCCESSFUL; 142 common tests, 0 failures, 0 skipped.
+**The game was not launched**; nothing below has been tried in game.
+
+### Screens
+All screens share a tab bar (Overview / Discover / Trending / Favorites) and the MCAPI.TR footer.
+
+| Screen | API | Notes |
+|---|---|---|
+| Overview | `/stats`, `/trends` (first page) | Address box with Java/Bedrock toggle (port 19132 is always Bedrock; Bedrock without a port uses 19132). Private/local addresses are refused before any request. Platform totals, top 5 trends, favorites and servers opened in this session. |
+| Discover | `/servers?sort=players` | Unchanged behaviour, now on the shared paged list. |
+| Trending | `/trends?limit=25&page=` | API order and score are shown as given. `daily_growth` is labelled "Interest" (query interest, not players); `uptime_percentage` is shown as the online ratio of observations, never as uptime. |
+| Favorites | local only | `config/liveserverbrowser/favorites.json`, schema 1, at most 100, atomic writes on a single background thread; a corrupt or newer-schema file is renamed to `.corrupt-<epoch>` and the list starts empty. Reorder and remove. |
+| Server detail | `/status`, `/history` | Join (Java only, `ConnectScreen`), add to the vanilla server list (duplicates detected with default-port normalisation), favorite, copy address, diagnose, open on web, refresh, 24h/7d/30d history. |
+| Diagnostics | `/diagnostics/{address}?edition=` | Runs only when the player presses the button; local limit 4/minute (API: 6/minute). Step and code texts are the site's own `lib/insightsCopy.js` texts in all four languages, with the scope note that the check runs from MCAPI.TR's probe location only. |
+
+Languages: `en_us`, `tr_tr`, `de_de`, `es_es` (186 keys each; `TranslationParityTest` checks every used key and
+equal key sets). Cache TTLs added: trends 5 min, stats 10 min, diagnostics 60 s.
+
+### Still not done
+Compare, notifications, HUD, session tracking, settings screen/config, keybinding, server icons,
+diagnostics from the disconnect screen, CI/CD, README/CHANGELOG/release texts, LICENSE file, in-game test
+(`./gradlew :fabric:runClient`).

@@ -71,4 +71,16 @@ class ApiEndpointsTest {
 		assertEquals(URI.create("http://127.0.0.1:8080/api/v1"),
 				production.withBaseUri(URI.create("http://127.0.0.1:8080/api/v1")).baseUri());
 	}
+
+	@Test
+	void trendsStatsAndDiagnostics() throws Exception {
+		assertEquals("https://mcapi.tr/api/v1/trends?limit=25&page=3", endpoints.trends(3, 25).toString());
+		assertThrows(IllegalArgumentException.class, () -> endpoints.trends(0, 25));
+		assertThrows(IllegalArgumentException.class, () -> endpoints.trends(1, ApiEndpoints.TRENDS_MAX_LIMIT + 1));
+		assertEquals("https://mcapi.tr/api/v1/stats", endpoints.stats().toString());
+		assertEquals("https://mcapi.tr/api/v1/diagnostics/play.example.net?edition=java",
+				endpoints.diagnostics(ServerAddress.parse("play.example.net:25565"), Edition.UNKNOWN).toString());
+		assertEquals("https://mcapi.tr/api/v1/diagnostics/pe.example.net?edition=bedrock",
+				endpoints.diagnostics(ServerAddress.parse("pe.example.net:19132"), Edition.BEDROCK).toString());
+	}
 }

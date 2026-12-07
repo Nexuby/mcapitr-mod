@@ -11,6 +11,7 @@ import net.minecraft.network.chat.Component;
 import tr.mcapi.mod.api.exception.McapiApiException;
 import tr.mcapi.mod.domain.model.Availability;
 import tr.mcapi.mod.domain.model.Edition;
+import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.ui.DisplayFormat;
 
 /** Translated text and colours shared by the MCAPI.TR screens. All visible text goes through language files. */
@@ -37,7 +38,7 @@ public final class UiText {
 	}
 
 	public static Component availability(Availability availability) {
-		return Component.translatable("mcapitr.availability." + availability.name().toLowerCase(Locale.ROOT));
+		return Component.translatable("liveserverbrowser.availability." + availability.name().toLowerCase(Locale.ROOT));
 	}
 
 	public static int availabilityColor(Availability availability) {
@@ -50,16 +51,16 @@ public final class UiText {
 	}
 
 	public static Component edition(Edition edition) {
-		return Component.translatable("mcapitr.edition." + edition.name().toLowerCase(Locale.ROOT));
+		return Component.translatable("liveserverbrowser.edition." + edition.name().toLowerCase(Locale.ROOT));
 	}
 
 	public static Component error(McapiApiException error) {
 		if (error.kind() == McapiApiException.Kind.RATE_LIMITED) {
 			return error.retryAfter()
-					.map(delay -> (Component) Component.translatable("mcapitr.error.rate_limited", Math.max(1, ceilSeconds(delay))))
-					.orElseGet(() -> Component.translatable("mcapitr.error.rate_limited_unknown"));
+					.map(delay -> (Component) Component.translatable("liveserverbrowser.error.rate_limited", Math.max(1, ceilSeconds(delay))))
+					.orElseGet(() -> Component.translatable("liveserverbrowser.error.rate_limited_unknown"));
 		}
-		return Component.translatable("mcapitr.error." + error.kind().name().toLowerCase(Locale.ROOT));
+		return Component.translatable("liveserverbrowser.error." + error.kind().name().toLowerCase(Locale.ROOT));
 	}
 
 	/** True when the failure is about reaching MCAPI.TR rather than an answer about the server itself. */
@@ -69,28 +70,49 @@ public final class UiText {
 
 	public static Component reason(String reasonCode) {
 		if (reasonCode != null && KNOWN_REASONS.contains(reasonCode)) {
-			return Component.translatable("mcapitr.reason." + reasonCode);
+			return Component.translatable("liveserverbrowser.reason." + reasonCode);
 		}
-		return Component.translatable("mcapitr.reason.unknown", reasonCode == null ? "-" : reasonCode);
+		return Component.translatable("liveserverbrowser.reason.unknown", reasonCode == null ? "-" : reasonCode);
 	}
 
 	public static Component relativeTime(Instant then, Instant now) {
 		DisplayFormat.RelativeTime relative = DisplayFormat.relative(Duration.between(then, now));
 		String key = switch (relative.unit()) {
-			case SECONDS -> "mcapitr.time.seconds_ago";
-			case MINUTES -> "mcapitr.time.minutes_ago";
-			case HOURS -> "mcapitr.time.hours_ago";
-			case DAYS -> "mcapitr.time.days_ago";
+			case SECONDS -> "liveserverbrowser.time.seconds_ago";
+			case MINUTES -> "liveserverbrowser.time.minutes_ago";
+			case HOURS -> "liveserverbrowser.time.hours_ago";
+			case DAYS -> "liveserverbrowser.time.days_ago";
 		};
 		return Component.translatable(key, relative.value());
 	}
 
 	public static Component percent(double value, Locale locale) {
-		return Component.translatable("mcapitr.format.percent", DisplayFormat.oneDecimal(value, locale));
+		return Component.translatable("liveserverbrowser.format.percent", DisplayFormat.oneDecimal(value, locale));
+	}
+
+	/** "12 / 50 players | 1.21 | Java | checked 3 min ago" for list rows. */
+	public static String summaryLine(ServerSummary server, Locale locale, Instant now) {
+		StringBuilder line = new StringBuilder();
+		if (server.playersOnline() != null) {
+			String max = server.playersMax() == null ? unknown().getString() : DisplayFormat.integer(server.playersMax(), locale);
+			line.append(Component.translatable("liveserverbrowser.discover.row.players",
+					DisplayFormat.integer(server.playersOnline(), locale), max).getString());
+		} else {
+			line.append(Component.translatable("liveserverbrowser.discover.row.players_unknown").getString());
+		}
+		if (server.version() != null) {
+			line.append("  |  ").append(server.version());
+		}
+		line.append("  |  ").append(edition(server.edition()).getString());
+		if (server.checkedAt() != null) {
+			line.append("  |  ").append(Component.translatable("liveserverbrowser.discover.row.checked",
+					relativeTime(server.checkedAt(), now)).getString());
+		}
+		return line.toString();
 	}
 
 	public static Component unknown() {
-		return Component.translatable("mcapitr.format.unknown");
+		return Component.translatable("liveserverbrowser.format.unknown");
 	}
 
 	private static long ceilSeconds(Duration duration) {

@@ -107,12 +107,12 @@ public final class HistoryChart {
 		DateTimeFormatter formatter = DateTimeFormatter.ofPattern(bucket.toHours() >= 24 ? "dd.MM" : "dd.MM HH:mm").withZone(zone);
 		String time = formatter.format(slot.start());
 		return switch (slot.state()) {
-			case ONLINE -> Component.translatable("mcapitr.history.hover.online", time,
+			case ONLINE -> Component.translatable("liveserverbrowser.history.hover.online", time,
 					DisplayFormat.rounded(slot.averagePlayers(), locale),
 					slot.minPlayers() == null ? "-" : DisplayFormat.rounded(slot.minPlayers(), locale),
 					slot.maxPlayers() == null ? "-" : DisplayFormat.rounded(slot.maxPlayers(), locale));
-			case OFFLINE -> Component.translatable("mcapitr.history.hover.offline", time);
-			case NO_DATA -> Component.translatable("mcapitr.history.hover.no_data", time);
+			case OFFLINE -> Component.translatable("liveserverbrowser.history.hover.offline", time);
+			case NO_DATA -> Component.translatable("liveserverbrowser.history.hover.no_data", time);
 		};
 	}
 

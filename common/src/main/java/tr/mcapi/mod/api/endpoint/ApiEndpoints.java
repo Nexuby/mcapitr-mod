@@ -16,6 +16,8 @@ public final class ApiEndpoints {
 	/** {@code limit} bounds for {@code GET /servers} from the OpenAPI contract. */
 	public static final int SERVERS_MIN_LIMIT = 1;
 	public static final int SERVERS_MAX_LIMIT = 100;
+	/** {@code limit} bounds for {@code GET /trends} from the OpenAPI contract. */
+	public static final int TRENDS_MAX_LIMIT = 50;
 
 	public enum ServerSort {
 		ID("id"), PLAYERS("players"), RECENT("recent");
@@ -49,6 +51,31 @@ public final class ApiEndpoints {
 		}
 		Objects.requireNonNull(sort, "sort");
 		return URI.create(base + "/servers?limit=" + limit + "&page=" + page + "&sort=" + sort.apiValue());
+	}
+
+	/** {@code GET /trends?limit=&page=} (numbered page mode, ordered by trend score). */
+	public URI trends(int page, int limit) {
+		if (page < 1) {
+			throw new IllegalArgumentException("page must be >= 1");
+		}
+		if (limit < 1 || limit > TRENDS_MAX_LIMIT) {
+			throw new IllegalArgumentException("limit out of range");
+		}
+		return URI.create(base + "/trends?limit=" + limit + "&page=" + page);
+	}
+
+	/** {@code GET /stats}. */
+	public URI stats() {
+		return URI.create(base + "/stats");
+	}
+
+	/** {@code GET /diagnostics/{address}?edition=java|bedrock}; unknown editions are checked as Java. */
+	public URI diagnostics(ServerAddress address, Edition edition) {
+		Objects.requireNonNull(address, "address");
+		Objects.requireNonNull(edition, "edition");
+		String apiEdition = edition == Edition.BEDROCK ? "bedrock" : "java";
+		return URI.create(base + "/diagnostics/" + encodePathSegment(address.toApiAddress(edition.defaultPort()))
+				+ "?edition=" + apiEdition);
 	}
 
 	/** {@code GET /status/{address}}, with {@code edition=java|bedrock} when the edition is known. */

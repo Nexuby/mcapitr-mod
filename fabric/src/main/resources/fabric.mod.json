@@ -1,9 +1,9 @@
 {
 	"schemaVersion": 1,
-	"id": "mcapitr",
+	"id": "liveserverbrowser",
 	"version": "${version}",
-	"name": "MCAPI.TR",
-	"description": "Minecraft server discovery, analytics and connection diagnostics",
+	"name": "Live Server Browser",
+	"description": "Browse, discover and diagnose Minecraft servers from the multiplayer screen. Live data by MCAPI.TR (https://mcapi.tr), free and without an account.",
 	"authors": [
 		"MCAPI.TR / Nexuby"
 	],
@@ -11,6 +11,8 @@
 		"homepage": "https://mcapi.tr",
 		"sources": "https://github.com/Nexuby/mcapi-mod"
 	},
+	"license": "MIT",
+	"icon": "assets/liveserverbrowser/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"client": [

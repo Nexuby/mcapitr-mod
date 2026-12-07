@@ -12,10 +12,13 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParseException;
 
+import tr.mcapi.mod.api.dto.DiagnosticsResponseDto;
 import tr.mcapi.mod.api.dto.ErrorResponseDto;
 import tr.mcapi.mod.api.dto.HistoryResponseDto;
 import tr.mcapi.mod.api.dto.SavedServersResponseDto;
 import tr.mcapi.mod.api.dto.ServerStatusDto;
+import tr.mcapi.mod.api.dto.StatsDto;
+import tr.mcapi.mod.api.dto.TrendResponseDto;
 import tr.mcapi.mod.api.endpoint.ApiEndpoints;
 import tr.mcapi.mod.api.exception.McapiApiException;
 import tr.mcapi.mod.domain.model.Edition;
@@ -58,6 +61,27 @@ public final class McapiApiClient {
 			}
 			return parse(response, SavedServersResponseDto.class);
 		});
+	}
+
+	public CompletableFuture<TrendResponseDto> fetchTrends(int page, int limit) {
+		return send(endpoints.trends(page, limit), response -> ok(response, TrendResponseDto.class));
+	}
+
+	public CompletableFuture<StatsDto> fetchStats() {
+		return send(endpoints.stats(), response -> ok(response, StatsDto.class));
+	}
+
+	/**
+	 * Runs one user-requested connection check. Besides the general budget it uses {@code diagnosticsLimiter},
+	 * because the API allows only a few diagnostics per minute.
+	 */
+	public CompletableFuture<DiagnosticsResponseDto> fetchDiagnostics(ServerAddress address, Edition edition,
+			TokenBucketRateLimiter diagnosticsLimiter) {
+		if (!diagnosticsLimiter.tryAcquire()) {
+			return CompletableFuture.failedFuture(new McapiApiException(McapiApiException.Kind.RATE_LIMITED,
+					"local diagnostics budget exhausted", -1, diagnosticsLimiter.timeUntilAvailable(), null, null));
+		}
+		return send(endpoints.diagnostics(address, edition), response -> ok(response, DiagnosticsResponseDto.class));
 	}
 
 	/** 404 is returned as a successful {@link StatusResponse}: the API reached no usable Minecraft status. */
@@ -136,6 +160,13 @@ public final class McapiApiClient {
 		} catch (JsonParseException | IllegalStateException e) {
 			return null;
 		}
+	}
+
+	private <T> T ok(HttpTransport.Response response, Class<T> type) {
+		if (response.statusCode() != 200) {
+			throw failure(response);
+		}
+		return parse(response, type);
 	}
 
 	private <T> T parse(HttpTransport.Response response, Class<T> type) {

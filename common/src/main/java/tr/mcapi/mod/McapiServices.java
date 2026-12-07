@@ -1,36 +1,72 @@
 package tr.mcapi.mod;
 
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 import tr.mcapi.mod.api.client.McapiApiClient;
 import tr.mcapi.mod.api.endpoint.ApiEndpoints;
 import tr.mcapi.mod.config.ApiClientSettings;
+import tr.mcapi.mod.domain.repository.FavoritesRepository;
+import tr.mcapi.mod.domain.service.RecentServers;
 import tr.mcapi.mod.domain.service.ServerDataService;
 import tr.mcapi.mod.infrastructure.http.HttpTransport;
 import tr.mcapi.mod.infrastructure.ratelimit.TokenBucketRateLimiter;
+import tr.mcapi.mod.infrastructure.storage.JsonFileStore;
 
-/** Wires the platform-independent services together. Creating it sends no request. */
+/**
+ * Wires the platform-independent services together. Creating it sends no request; it reads the favorites file
+ * once (a few KB) on the calling thread.
+ */
 public final class McapiServices implements AutoCloseable {
 	private final HttpTransport transport;
 	private final ServerDataService serverData;
+	private final FavoritesRepository favorites;
+	private final RecentServers recent = new RecentServers();
+	private final ExecutorService ioExecutor;
 
-	public McapiServices(ApiClientSettings settings, String userAgent, Clock clock) {
+	public McapiServices(ApiClientSettings settings, String userAgent, Clock clock, Path configDir, Consumer<String> warn) {
 		Objects.requireNonNull(settings, "settings");
+		Objects.requireNonNull(configDir, "configDir");
 		this.transport = new HttpTransport(settings, userAgent);
 		TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(settings.requestsPerMinute(), Duration.ofMinutes(1), clock);
 		McapiApiClient client = new McapiApiClient(transport, new ApiEndpoints(settings.baseUri()), limiter, clock);
 		this.serverData = new ServerDataService(client, clock);
+		this.ioExecutor = Executors.newSingleThreadExecutor(runnable -> {
+			Thread thread = new Thread(runnable, "liveserverbrowser-io");
+			thread.setDaemon(true);
+			return thread;
+		});
+		this.favorites = new FavoritesRepository(new JsonFileStore(configDir.resolve("favorites.json"), clock), ioExecutor, clock, warn);
+		this.favorites.load();
 	}
 
 	public ServerDataService serverData() {
 		return serverData;
 	}
 
-	/** Cancels queued requests and shuts down the HTTP client and its threads. */
+	public FavoritesRepository favorites() {
+		return favorites;
+	}
+
+	public RecentServers recent() {
+		return recent;
+	}
+
+	/** Cancels queued requests, shuts down the HTTP client and waits briefly for pending file writes. */
 	@Override
 	public void close() {
 		transport.close();
+		ioExecutor.shutdown();
+		try {
+			ioExecutor.awaitTermination(2, TimeUnit.SECONDS);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+		}
 	}
 }

@@ -24,7 +24,7 @@ dependencies {
 tasks.named('test', Test) {
 	useJUnitPlatform()
 	// Translation parity test reads the Fabric module's language files.
-	systemProperty 'mcapi.langDir', rootProject.file('fabric/src/main/resources/assets/mcapitr/lang').absolutePath
+	systemProperty 'mcapi.langDir', rootProject.file('fabric/src/main/resources/assets/liveserverbrowser/lang').absolutePath
 	testLogging {
 		events = ['failed']
 		exceptionFormat = 'full'
