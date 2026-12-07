@@ -1,0 +1,32 @@
+plugins {
+	id 'java-library'
+}
+
+repositories {
+	mavenCentral()
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+dependencies {
+	// Minecraft ships Gson at runtime; it is not bundled into the mod jar.
+	// Gson's only dependency (error_prone_annotations) is compile-time metadata and is not needed.
+	compileOnly("com.google.code.gson:gson:${project.gson_version}") { transitive = false }
+	testImplementation("com.google.code.gson:gson:${project.gson_version}") { transitive = false }
+
+	testImplementation "org.junit.jupiter:junit-jupiter:${project.junit_version}"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher:${project.junit_platform_version}"
+}
+
+tasks.named('test', Test) {
+	useJUnitPlatform()
+	// Translation parity test reads the Fabric module's language files.
+	systemProperty 'mcapi.langDir', rootProject.file('fabric/src/main/resources/assets/mcapitr/lang').absolutePath
+	testLogging {
+		events = ['failed']
+		exceptionFormat = 'full'
+	}
+}

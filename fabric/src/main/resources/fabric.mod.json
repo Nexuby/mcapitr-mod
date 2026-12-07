@@ -1,0 +1,26 @@
+{
+	"schemaVersion": 1,
+	"id": "mcapitr",
+	"version": "${version}",
+	"name": "MCAPI.TR",
+	"description": "Minecraft server discovery, analytics and connection diagnostics",
+	"authors": [
+		"MCAPI.TR / Nexuby"
+	],
+	"contact": {
+		"homepage": "https://mcapi.tr",
+		"sources": "https://github.com/Nexuby/mcapi-mod"
+	},
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"tr.mcapi.mod.fabric.bootstrap.McapiClientMod"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

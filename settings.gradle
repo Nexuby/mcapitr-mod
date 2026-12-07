@@ -1,0 +1,21 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'mcapi-mod'
+
+include 'common'
+
+// -Pmcapi.commonOnly=true builds and tests only the platform-independent module.
+// Used when Fabric Loom and Minecraft artifacts are not available (for example offline).
+def commonOnly = providers.gradleProperty('mcapi.commonOnly').getOrElse('false') == 'true'
+if (!commonOnly) {
+	include 'fabric'
+}

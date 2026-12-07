@@ -1,0 +1,12 @@
+allprojects {
+	group = project.maven_group
+	version = project.mod_version
+}
+
+subprojects {
+	tasks.withType(JavaCompile).configureEach {
+		options.encoding = 'UTF-8'
+		options.release = 25
+		options.compilerArgs.addAll(['-Xlint:all', '-Xlint:-serial', '-Xlint:-processing', '-Xlint:-classfile'])
+	}
+}
