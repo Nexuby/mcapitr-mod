@@ -139,8 +139,9 @@ MCAPI.TR stays visible as the data source: the User-Agent is
 `LiveServerBrowser/<version> (MCAPI.TR; Fabric; Minecraft/<mc>)`, every screen has a clickable footer
 "Live data by MCAPI.TR · free server status API · mcapi.tr" (opens through Minecraft's link confirmation),
 the overview has a short MCAPI.TR card, and server details have "Open on web" (`https://mcapi.tr/<address>`).
-`fabric.mod.json` says `"license": "MIT"`; the spec marks MIT as a proposal that the owner must approve
-before release. There is no LICENSE file yet.
+License: MIT, copyright Nexuby Software Services (owner's decision, 2026-12-07). The text is in `LICENSE`
+and is packed into the jar as `LICENSE_liveserverbrowser`; `fabric.mod.json` says `"license": "MIT"`.
+The source is public at https://github.com/Nexuby/mcapitr-mod.
 
 ### Build
 `./gradlew build` (with network) builds `common` and `fabric` with Loom 1.19.7 + Gradle 9.9.1 and produces
@@ -189,5 +190,5 @@ equal key sets). Cache TTLs added: trends 5 min, stats 10 min, diagnostics 60 s.
 
 ### Still not done
 Compare, notifications, HUD, session tracking, settings screen/config, keybinding, server icons,
-diagnostics from the disconnect screen, CI/CD, README/CHANGELOG/release texts, LICENSE file, and the untested
+diagnostics from the disconnect screen, CI/CD, CHANGELOG and Modrinth/CurseForge texts, and the untested
 items listed above.

@@ -43,4 +43,7 @@ processResources {
 jar {
 	// The platform-independent module is packaged inside the mod jar.
 	from project(':common').sourceSets.main.output
+	from(rootProject.file('LICENSE')) {
+		rename { "LICENSE_${project.archives_base_name}" }
+	}
 }

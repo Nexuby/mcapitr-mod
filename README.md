@@ -1,0 +1,89 @@
+# Live Server Browser - MCAPI.TR
+
+A Fabric client mod that adds a server browser to Minecraft's multiplayer screen. Find servers, see their
+live status and player history, and check why a server does not connect, without leaving the game.
+
+Live data comes from [MCAPI.TR](https://mcapi.tr), a free Minecraft server status API. No account and no API
+key are needed.
+
+## Features
+
+Press **Server Browser** in the top-right corner of the multiplayer screen.
+
+- **Overview**: look up any Java or Bedrock address, platform totals, the top trending servers, your favorites
+  and the servers you opened in this session.
+- **Discover**: servers from the MCAPI.TR catalog, most players first.
+- **Trending**: the MCAPI.TR trend ranking, with score and query interest.
+- **Favorites**: servers you saved, stored only on your computer.
+- **Server details**: status, players, version, MOTD, and a 24-hour, 7-day or 30-day player history chart.
+  Join or add the server to your vanilla server list (Java), copy the address, or open its page on mcapi.tr.
+- **Connection check**: DNS, SRV, network connection and Minecraft status response, checked from MCAPI.TR.
+
+Languages: English, Turkish, German and Spanish.
+
+### What the numbers mean
+
+- Player history and "online ratio" come from MCAPI.TR's own observations. The online ratio is the share of
+  observations in which the server answered. It is not uptime.
+- Latency is measured from MCAPI.TR's probe location, not from your computer.
+- The connection check also runs from MCAPI.TR. It does not test login, authentication, whitelists or gameplay.
+- "Interest" on the trending page compares MCAPI.TR queries over two days. It is not a player count.
+
+## Requirements
+
+| | Version |
+|---|---|
+| Minecraft | 26.3 (Java Edition) |
+| Fabric Loader | 0.20.1 or newer |
+| Fabric API | required |
+| Java | 25 |
+
+The mod runs on the client only and does nothing on servers.
+
+## Installation
+
+1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.3.
+2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and `liveserverbrowser-<version>.jar` into your
+   `mods` folder.
+3. Start the game and open **Multiplayer**.
+
+## Privacy
+
+- The mod only talks to `https://mcapi.tr/api/v1`, and only when you open a browser page or press a button.
+- It sends the server addresses you view, and a User-Agent with the mod, loader and Minecraft versions. No
+  player name, account or device identifier is sent.
+- Addresses written as local, private or reserved IPs, and names such as `localhost` or `*.local`, are refused
+  before any request is made. MCAPI.TR itself also refuses to check private networks.
+- Favorites are saved in `config/liveserverbrowser/favorites.json` and never leave your computer.
+- The mod limits itself to 30 requests per minute and honours the API's rate limits.
+
+## Building
+
+Requires JDK 25.
+
+```sh
+./gradlew build
+```
+
+The mod jar is written to `fabric/build/libs/`. To start a development client:
+
+```sh
+./gradlew :fabric:runClient
+```
+
+To build and test only the platform-independent module (no Minecraft download):
+
+```sh
+./gradlew -Pmcapi.commonOnly=true :common:build
+```
+
+### Project layout
+
+- `common/`: plain Java with no Minecraft code. API client, caching, rate limiting, address validation,
+  favorites storage. Covered by unit tests.
+- `fabric/`: the Fabric client mod. Screens, widgets and the multiplayer screen button.
+- `docs/TECHNICAL_DECISIONS.md`: chosen versions, API contract notes, architecture and test results.
+
+## License
+
+[MIT](LICENSE) © 2026 Nexuby Software Services
