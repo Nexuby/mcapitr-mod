@@ -69,6 +69,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { node: '1.21.6', minecraft: '1.21.7', fabric_api: '0.129.0+1.21.7' }
+          - { node: '1.21.6', minecraft: '1.21.8', fabric_api: '0.136.1+1.21.8' }
           - { node: '1.21.9', minecraft: '1.21.10', fabric_api: '0.138.4+1.21.10' }
           - { node: '26.1', minecraft: '26.1.1', fabric_api: '0.145.4+26.1.1' }
           - { node: '26.1', minecraft: '26.1.2', fabric_api: '0.155.4+26.1.2' }

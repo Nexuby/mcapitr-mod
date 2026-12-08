@@ -8,8 +8,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /*import net.minecraft.client.gui.GuiGraphics;*/
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=1.21.9 {
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?} else
+/*import net.minecraft.Util;*/
 import net.minecraft.network.chat.Component;
 
 import tr.mcapi.mod.fabric.compat.Compat;
@@ -122,10 +125,26 @@ public abstract class BrandedScreen extends Screen {
 		/*super.render(graphics.raw(), mouseX, mouseY, partialTick);*/
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public final boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		return super.mouseClicked(event, doubleClick) || onClick(event.x(), event.y(), event.button(), doubleClick);
 	}
+	//?} else {
+	/*// Minecraft 1.21.8 and earlier do not report double clicks. Detected the way 1.21.9's MouseHandler does it:
+	// the same button again within 250 ms.
+	private long lastClickTime;
+	private int lastClickButton = -1;
+
+	@Override
+	public final boolean mouseClicked(double mouseX, double mouseY, int button) {
+		long now = Util.getMillis();
+		boolean doubleClick = button == lastClickButton && now - lastClickTime < 250;
+		lastClickTime = now;
+		lastClickButton = button;
+		return super.mouseClicked(mouseX, mouseY, button) || onClick(mouseX, mouseY, button, doubleClick);
+	}
+	*///?}
 
 	/**
 	 * Handles a click that no widget took. Overrides call {@code super.onClick} first.
@@ -141,10 +160,17 @@ public abstract class BrandedScreen extends Screen {
 		return false;
 	}
 
+	//? if >=1.21.9 {
 	@Override
 	public final boolean keyPressed(KeyEvent event) {
 		return onKey(event.key()) || super.keyPressed(event);
 	}
+	//?} else {
+	/*@Override
+	public final boolean keyPressed(int key, int scanCode, int modifiers) {
+		return onKey(key) || super.keyPressed(key, scanCode, modifiers);
+	}
+	*///?}
 
 	/** Handles a key press before the widgets and vanilla do. Returns whether it was handled. */
 	protected boolean onKey(int key) {

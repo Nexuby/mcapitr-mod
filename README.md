@@ -42,7 +42,7 @@ Languages: English, Turkish, German and Spanish.
 
 | | Version |
 |---|---|
-| Minecraft | 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 (Java Edition) |
+| Minecraft | 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 (Java Edition) |
 | Fabric Loader | 0.20.1 or newer |
 | Fabric API | required |
 | Java | 21 for 1.21.x, 25 for 26.x (the version Minecraft itself needs) |
@@ -53,8 +53,8 @@ The mod runs on the client only and does nothing on servers.
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) for your Minecraft version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the matching mod JAR into your `mods` folder. Each
-   JAR is for one Minecraft version range and says so in its name: `liveserverbrowser-<version>+1.21.9.jar` is for
-   1.21.9–1.21.10, `+1.21.11` for 1.21.11, `+26.1` for 26.1–26.1.2, `+26.2` for 26.2, `+26.3` for 26.3.
+   JAR is for one Minecraft version range and says so in its name: `liveserverbrowser-<version>+1.21.6.jar` is for
+   1.21.6–1.21.8, `+1.21.9` for 1.21.9–1.21.10, `+1.21.11` for 1.21.11, `+26.1` for 26.1–26.1.2, `+26.2` for 26.2, `+26.3` for 26.3.
 3. Start the game and open **Multiplayer**.
 
 ## Privacy

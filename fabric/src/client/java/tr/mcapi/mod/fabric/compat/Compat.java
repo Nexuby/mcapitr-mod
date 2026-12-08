@@ -79,7 +79,10 @@ public final class Compat {
 
 	/** Registers a key mapping in the mod's own Controls category. Unbound keys use {@link #UNBOUND}. */
 	public static KeyMapping registerKey(String name, int defaultKey) {
+		//? if >=1.21.9 {
 		KeyMapping key = new KeyMapping(name, defaultKey, KeyMapping.Category.register(id("main")));
+		//?} else
+		/*KeyMapping key = new KeyMapping(name, defaultKey, "key.category." + MOD_ID + ".main");*/
 		//? if >=26.1 {
 		return KeyMappingHelper.registerKeyMapping(key);
 		//?} else

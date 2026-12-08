@@ -122,8 +122,10 @@ public final class Ui {
 		graphics.outline(x, y, width, height, color);
 		//?} elif >=1.21.11 {
 		/*graphics.renderOutline(x, y, width, height, color);
+		*///?} elif >=1.21.9 {
+		/*graphics.submitOutline(x, y, width, height, color);
 		*///?} else
-		/*graphics.submitOutline(x, y, width, height, color);*/
+		/*graphics.renderOutline(x, y, width, height, color);*/
 	}
 
 	/** Draws a whole square texture (for example a server icon) scaled to {@code size} pixels. */

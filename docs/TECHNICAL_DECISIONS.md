@@ -326,6 +326,21 @@ not affected.
     address toast, diagnostics run.
   - No mod errors in either log. Not tried on 1.21.x: HUD, notifications, joining a server, the disconnect-screen
     button.
-- For Phase 4: 1.21.6–1.21.8 also call it `renderOutline`; only 1.21.9–1.21.10 use `submitOutline`, so the
-  `Ui.outline` condition has to change when the 1.21.6 node is added.
+
+### Phase 4 (done 2026-12-08): 1.21.6–1.21.8
+
+- New node `:fabric:1.21.6` (`minecraft_dependency` `>=1.21.6 <1.21.9`, Fabric API 0.128.2+1.21.6, Java 21). For
+  the mod's calls 1.21.6 and 1.21.8 have the same API (compared in the mappings), so one JAR covers the three.
+- Code changes: `//? if >=1.21.9` in `BrandedScreen` for the old input methods `mouseClicked(x, y, button)` and
+  `keyPressed(key, scanCode, modifiers)`. These versions do not report double clicks, so `BrandedScreen` detects them
+  like 1.21.9's `MouseHandler` (same button within 250 ms, `DOUBLE_CLICK_THRESHOLD_MS` read from the 1.21.9 jar).
+  `Compat.registerKey` passes the category as the string `key.category.liveserverbrowser.main`, the same
+  translation key `KeyMapping.Category` produces later, so no new text. `Ui.outline` is `renderOutline` again
+  below 1.21.9.
+- Compiled against 1.21.7 (Fabric API 0.129.0+1.21.7) and 1.21.8 (0.136.1+1.21.8) locally; both added to the CI
+  job `patch-versions`.
+- Checked: `./gradlew build` (6 JARs, 162 tests). In-game on 1.21.6 (dev client, English): multiplayer button
+  with tooltip, overview, Enter lookup, server page with icon and chart, favorite toast, Compare button, Favorites
+  tab double-click opens the server, Settings, and the key in Options > Controls > Key Binds under "Live Server
+  Browser". No mod errors in the log. 1.21.7 and 1.21.8 were only compiled, not started.
 
