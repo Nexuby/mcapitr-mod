@@ -353,3 +353,26 @@ not affected.
   upgrading means accepting Gradle's Terms of Use. That is the owner's decision; v5 has the same Node 24 runtime.
 - `docs/RELEASE.md` lists the six JARs and says which versions are only compiled, not started.
 
+
+### Phase 6 (2026-12-08): Lunar Client and a real server
+
+Tried in Lunar Client v2.23.32 (Fabric, Turkish, the owner's online account), with the built JARs copied into
+Lunar's profile mods folders, against a temporary vanilla server on the owner's backup server (reached only over
+Tailscale, whitelist with the owner's account, stopped after the test). Lunar loaded the mod next to its own
+Sodium, Iris, Lithium, More Culling and Mod Menu; no mod errors in either log.
+
+- **26.3** (`+26.3` JAR, server 26.3): multiplayer button, overview with live data, settings (HUD and play history
+  switched on, saved to `config.json`); a Tailscale address (100.64.0.0/10) typed into the search is refused
+  before any request ("Yerel ve özel ağ adresleri MCAPI.TR'ye gönderilmez"); join by direct connect; HUD in game
+  (address, players 1, ping updates from 0 to 14 ms, session time, top left); disconnect from the menu; play
+  history shows the session (`sessions.json`: address and times only; the earlier whitelist rejection was not
+  recorded).
+- **1.21.11** (`+1.21.11` JAR, server 1.21.11): multiplayer button, join by direct connect, HUD in game, second
+  session added to the history. Stopping the server while connected shows the vanilla "connection lost" screen
+  **without** the diagnose button, as designed (`DisconnectScreenIntegration` adds none for private addresses). A
+  direct connect to `example.com` (public, nothing on 25565) timed out and showed "Tanıla (MCAPI.TR)"; its
+  diagnostics run gave DNS OK, no SRV, connection unanswered, "no definite result".
+
+Not tried in Lunar: 1.21.6–1.21.10 and 26.1–26.2 (no matching Lunar profile was set up), a notification toast,
+de_de/es_es. Lunar note: its recording bar sits in the top right corner over the mod's Settings button while a
+recording runs (a stray click started one; it ended when the game was closed and no video file was found).
