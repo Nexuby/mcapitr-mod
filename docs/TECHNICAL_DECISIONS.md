@@ -376,3 +376,25 @@ Sodium, Iris, Lithium, More Culling and Mod Menu; no mod errors in either log.
 Not tried in Lunar: 1.21.6–1.21.10 and 26.1–26.2 (no matching Lunar profile was set up), a notification toast,
 de_de/es_es. Lunar note: its recording bar sits in the top right corner over the mod's Settings button while a
 recording runs (a stray click started one; it ended when the game was closed and no video file was found).
+
+### Phase 6, continued (2026-12-08/09): notifications, languages, the other versions
+
+- **Notifications** (26.3, one watched favorite, 2 minute interval): both toasts were seen and captured,
+  "<test server> went offline" and "<test server> is online". The mod polled every ~2 minutes (seen as HTTPS
+  connections to mcapi.tr). Delays come from MCAPI, not the mod: after a stop MCAPI answered `online` for ~2 minutes,
+  then `stale`, then `404 offline` (~2.5 minutes in all). After the server had been down for a while, MCAPI kept the
+  offline answer cached for up to 16 minutes (`cache_expires_at` grows after repeated failures), so the "is online"
+  toast came ~15 minutes after the server started. The 10 minute per-server cooldown also silently swallows a
+  change that follows a toast too soon; turning notifications off and on clears it.
+- **Languages:** en_us, tr_tr, de_de and es_es screens rendered without overflow at GUI scale 2 (1920×1080).
+- **Other versions in Lunar** (the profile's own Fabric, fabric-api from the Gradle cache): 1.21.6 and 1.21.8
+  (`+1.21.6` JAR), 1.21.10 (`+1.21.9` JAR) and 26.2 (`+26.2` JAR) loaded the mod; multiplayer button, overview,
+  Discover, server detail with chart and settings worked. HUD and joining were not tried on these. **26.1 was not
+  tried:** Lunar's launcher stalled twice downloading its own 26.1 modpack (`lunar-modpack-fabric-26.1.mrpack`),
+  before the game started. The only exception in the 1.21.10 log is vanilla's debug profile JSON
+  (`Unknown element name:inOverlay`), not the mod.
+- **GUI scale and window size** (1.21.10): GUI scale 4 at 1920×1080 and an 854×480 window: overview, server detail,
+  settings and compare fit; the chart title is shortened with "…". Lunar's own version text and logo overlap the
+  bottom footer line on every screen.
+- **Lunar notes:** the first click after Lunar or another window takes focus is sometimes swallowed (a second
+  click works). Lunar now offers 26.4, which this mod does not support.
