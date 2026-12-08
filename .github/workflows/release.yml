@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the release JAR and prepares a DRAFT GitHub release with its SHA-256.
+# Builds the release JARs (one per Minecraft version range) and prepares a DRAFT GitHub release with their SHA-256.
 # Nothing is published to Modrinth or CurseForge from here; see docs/RELEASE.md.
 on:
   push:
@@ -27,16 +27,16 @@ jobs:
           git log -1 --format='%H %s'
 
       - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v5
 
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Test and build
         run: ./gradlew build --stacktrace
@@ -46,12 +46,15 @@ jobs:
         run: |
           mkdir -p dist
           cp fabric/versions/*/build/libs/*.jar dist/
+          expected=$(ls -d fabric/versions/*/ | wc -l)
+          actual=$(ls dist/*.jar | wc -l)
+          if [ "$expected" != "$actual" ]; then echo "Expected $expected JARs, found $actual"; exit 1; fi
           cd dist
           sha256sum *.jar > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: liveserverbrowser-release
           path: |

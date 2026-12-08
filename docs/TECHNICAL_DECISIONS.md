@@ -14,7 +14,7 @@ Nothing here is a compatibility claim for versions that were not tested.
 | Fabric Loom | `1.19.7` | https://maven.fabricmc.net/net/fabricmc/fabric-loom/maven-metadata.xml | The official example mod (`26.3` branch) uses `1.19-SNAPSHOT`. The spec forbids snapshots unless required, so the newest non-snapshot, non-alpha release `1.19.7` is used. Not yet built with (see §5). |
 | Loom plugin id | `net.fabricmc.fabric-loom` | `build.gradle` on the `26.3` branch of https://github.com/FabricMC/fabric-example-mod | 26.x is shipped unobfuscated; the template uses plain `implementation` instead of `modImplementation` and has no mappings line. |
 | Mappings | none (official Mojang names in the jar) | `yarn` list for 26.3 at https://meta.fabricmc.net/v2/versions/yarn/26.3 is empty; intermediary is `0.0.0` | Code uses Mojang class names such as `GuiGraphicsExtractor`, `Gui#setScreen`. |
-| Gradle | `9.9.1` | Installed locally (`~/.gradle/wrapper/dists/gradle-9.9.1-bin`) | The example mod pins `9.8.2`. `9.9.1` was used because it was already on disk and the owner did not allow downloads. Loom 1.19.7 + Gradle 9.9.1 together are **not yet verified**. |
+| Gradle | `9.9.1` | Installed locally (`~/.gradle/wrapper/dists/gradle-9.9.1-bin`) | The example mod pins `9.8.2`. `9.9.1` was used because it was already on disk and the owner did not allow downloads. Loom 1.19.7 + Gradle 9.9.1 together: verified by the builds since 2026-12-07. |
 | Gson | compile `2.11.0`, runtime = Minecraft's `2.14.0` | `26.3.json` library list contains `com.google.code.gson:gson:2.14.0` | `2.11.0` is the newest Gson in the local Gradle cache. Only long-stable Gson API (`Gson`, `JsonParser`, `@SerializedName`) is used. Gson is not bundled in the mod jar. |
 | JUnit | Jupiter `5.14.4`, Platform Launcher `1.14.4` | Local Gradle cache | Gradle 9 needs the launcher on the test runtime classpath. |
 
@@ -73,7 +73,7 @@ sends no invented header, makes requests only on user actions in this slice, and
 
 ## 3. Architecture decisions
 
-- Two Gradle projects: `common` (plain Java 25, no Minecraft/Fabric imports) and `fabric` (Loom).
+- Two Gradle projects: `common` (plain Java, compiled for Java 21 since §7 Phase 1, no Minecraft/Fabric imports) and `fabric` (Loom).
   `common` classes are copied into the Fabric jar (`jar { from project(':common').sourceSets.main.output }`).
 - HTTP: `java.net.http.HttpClient`, redirects disabled (`Redirect.NEVER`), connect timeout 5 s, request
   timeout 10 s, body limit 1 MiB, bounded executor (4 threads, queue 32, rejection = error).
@@ -343,4 +343,13 @@ not affected.
   with tooltip, overview, Enter lookup, server page with icon and chart, favorite toast, Compare button, Favorites
   tab double-click opens the server, Settings, and the key in Options > Controls > Key Binds under "Live Server
   Browser". No mod errors in the log. 1.21.7 and 1.21.8 were only compiled, not started.
+
+### Phase 5 (done 2026-12-08): CI and release
+
+- `patch-versions` compiles 1.21.6 against 1.21.7 and 1.21.8, 1.21.9 against 1.21.10 and 26.1 against 26.1.1 and
+  26.1.2. The release workflow fails if the number of JARs differs from the number of `fabric/versions/` folders.
+- Actions moved off Node 20 (GitHub's deprecation warning): `actions/setup-java@v6`, `actions/upload-artifact@v7`,
+  `gradle/actions/*@v5`. Not `gradle/actions@v6`: its caching part is a separate proprietary component, and
+  upgrading means accepting Gradle's Terms of Use. That is the owner's decision; v5 has the same Node 24 runtime.
+- `docs/RELEASE.md` lists the six JARs and says which versions are only compiled, not started.
 
