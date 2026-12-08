@@ -133,6 +133,9 @@ run `gradlew build`, launch the 26.3 client with `gradlew :fabric:runClient`, an
 The owner decided that MCAPI.TR is the second name, not the first: the mod is called **Live Server Browser**
 (mod id `liveserverbrowser`, jar `liveserverbrowser-<version>.jar`) and will be published as
 "Live Server Browser - MCAPI.TR". The name describes what the mod does instead of trying to be a brand.
+On 2026-12-09 the platform name became just **Live Server Browser**: Modrinth's content rules (5.2) allow only
+the project's name in the title, and an earlier project of the owner was sent back for a suffix like this.
+CurseForge asks the same. MCAPI.TR stays in the summary, the description and the in-game footer.
 The Modrinth search API returned no project with that name or slug on 2026-12-07; CurseForge could not be
 checked (Cloudflare challenge). Check both again right before publishing.
 

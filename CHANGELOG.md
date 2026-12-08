@@ -2,7 +2,7 @@
 
 All notable changes to Live Server Browser are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] - unreleased
+## [1.0.0] - 2026-12-09
 
 First version, for Minecraft 1.21.6–1.21.11 and 26.1–26.3 with Fabric (one JAR per version range).
 
@@ -23,7 +23,9 @@ First version, for Minecraft 1.21.6–1.21.11 and 26.1–26.3 with Fabric (one J
   your game already has and sends no requests.
 - **Play history** (off by default): when you joined and left servers and the total time per server, stored only
   on your computer and clearable in Settings.
-- **Server icons** on the server page, taken from the status answer and size-checked before use.
+- **Server icons** on the server page and in every list (Discover, Trending, Favorites, Compare, Overview), loaded
+  from MCAPI.TR at most 120 per minute, kept only in memory and size-checked before use. Bedrock servers show the
+  default icon.
 - **Settings** screen: General, Notifications, HUD, Privacy and About.
 - English, Turkish, German and Spanish.
 

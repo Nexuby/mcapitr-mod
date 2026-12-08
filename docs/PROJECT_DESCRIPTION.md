@@ -1,13 +1,16 @@
 # Project description (Modrinth / CurseForge)
 
-The page body used on both sites is [`../media/DESCRIPTION.md`](../media/DESCRIPTION.md) (with the banner and
-feature images). This file keeps the name, summary and metadata, and a plain-text description for places that do
+Page bodies: Modrinth uses [`../media/DESCRIPTION-modrinth.md`](../media/DESCRIPTION-modrinth.md), without
+images, because Modrinth's content rules (6.2) forbid images made with generative AI anywhere on a project page,
+and the banner and feature images in `media/` were made with an AI assistant. Its gallery holds unedited in-game
+screenshots only. CurseForge uses [`../media/DESCRIPTION.md`](../media/DESCRIPTION.md) with the images.
+Modrinth also needs the "Contains AI-generated content" disclosure (code, assets, text). This file keeps the name, summary and metadata, and a plain-text description for places that do
 not show images.
 
 **Categories:** Modrinth *Utility*, *Social*; CurseForge *Utility & QoL*, *Server Utility*.
 **Environment:** client required, server unsupported. **Loader:** Fabric. **Dependency:** Fabric API (required).
 
-**Name:** Live Server Browser - MCAPI.TR
+**Name:** Live Server Browser (no suffix on the platforms; see TECHNICAL_DECISIONS.md §6)
 
 **Summary (one line):** Browse, compare and diagnose Minecraft servers from the multiplayer screen, with live data
 by MCAPI.TR.
