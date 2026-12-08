@@ -42,10 +42,10 @@ Languages: English, Turkish, German and Spanish.
 
 | | Version |
 |---|---|
-| Minecraft | 26.1, 26.1.1, 26.1.2, 26.2, 26.3 (Java Edition) |
+| Minecraft | 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 (Java Edition) |
 | Fabric Loader | 0.20.1 or newer |
 | Fabric API | required |
-| Java | 25 |
+| Java | 21 for 1.21.x, 25 for 26.x (the version Minecraft itself needs) |
 
 The mod runs on the client only and does nothing on servers.
 
@@ -53,8 +53,8 @@ The mod runs on the client only and does nothing on servers.
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) for your Minecraft version.
 2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the matching mod JAR into your `mods` folder. Each
-   JAR is for one Minecraft version range and says so in its name: `liveserverbrowser-<version>+26.1.jar` is for
-   26.1–26.1.2, `+26.2` for 26.2, `+26.3` for 26.3.
+   JAR is for one Minecraft version range and says so in its name: `liveserverbrowser-<version>+1.21.9.jar` is for
+   1.21.9–1.21.10, `+1.21.11` for 1.21.11, `+26.1` for 26.1–26.1.2, `+26.2` for 26.2, `+26.3` for 26.3.
 3. Start the game and open **Multiplayer**.
 
 ## Privacy
@@ -73,7 +73,7 @@ The mod runs on the client only and does nothing on servers.
 
 ## Building
 
-Requires JDK 25.
+Requires JDK 25 (the 1.21.x JARs are still compiled for Java 21).
 
 ```sh
 ./gradlew build
@@ -88,7 +88,8 @@ development client for one version:
 
 The Fabric code is shared by all versions with [Stonecutter](https://stonecutter.kikugie.dev/): lines that differ
 between Minecraft versions are wrapped in `//? if >=26.2 {` comments, and each version's build uncomments its own
-branch. The checked-in source is in the 26.3 state. To edit another version in an IDE, run the Gradle task
+branch. Up to 1.21.10 `Identifier` is called `ResourceLocation`; `fabric/build.gradle` swaps that name. The
+checked-in source is in the 26.3 state. To edit another version in an IDE, run the Gradle task
 `Set active project to <version>` and run `Reset active project` before committing. Version-specific calls are kept
 in `fabric/src/client/java/tr/mcapi/mod/fabric/compat/` and `screen/BrandedScreen.java`.
 

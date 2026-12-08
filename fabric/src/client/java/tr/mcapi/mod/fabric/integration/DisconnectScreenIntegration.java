@@ -1,6 +1,5 @@
 package tr.mcapi.mod.fabric.integration;
 
-import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -48,6 +47,6 @@ public final class DisconnectScreenIntegration {
 				.bounds(scaledWidth - width - MARGIN, MARGIN, width, 20)
 				.tooltip(Tooltip.create(Component.translatable("liveserverbrowser.disconnect.diagnose.tooltip", address.toDisplayString())))
 				.build();
-		Screens.getWidgets(screen).add(0, button);
+		Compat.addWidgetFirst(screen, button);
 	}
 }

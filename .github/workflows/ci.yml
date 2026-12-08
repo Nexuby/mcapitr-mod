@@ -69,6 +69,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { node: '1.21.9', minecraft: '1.21.10', fabric_api: '0.138.4+1.21.10' }
           - { node: '26.1', minecraft: '26.1.1', fabric_api: '0.145.4+26.1.1' }
           - { node: '26.1', minecraft: '26.1.2', fabric_api: '0.155.4+26.1.2' }
     steps:
@@ -94,4 +95,5 @@ jobs:
       - name: Compile against Minecraft ${{ matrix.minecraft }}
         run: >-
           ./gradlew :fabric:${{ matrix.node }}:compileClientJava --stacktrace
-          -Pminecraft_version=${{ matrix.minecraft }} -Pfabric_api_version=${{ matrix.fabric_api }}
+          -Ppatch_node=${{ matrix.node }} -Ppatch_minecraft=${{ matrix.minecraft }}
+          -Ppatch_fabric_api=${{ matrix.fabric_api }}

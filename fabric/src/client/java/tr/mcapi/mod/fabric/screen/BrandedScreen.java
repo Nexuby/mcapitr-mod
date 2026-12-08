@@ -2,7 +2,10 @@ package tr.mcapi.mod.fabric.screen;
 
 import java.net.URI;
 
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else
+/*import net.minecraft.client.gui.GuiGraphics;*/
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -94,10 +97,17 @@ public abstract class BrandedScreen extends Screen {
 		Compat.setScreen(minecraft, screen);
 	}
 
+	//? if >=26.1 {
 	@Override
 	public final void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
 		draw(new Ui(graphics), mouseX, mouseY, partialTick);
 	}
+	//?} else {
+	/*@Override
+	public final void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+		draw(new Ui(graphics), mouseX, mouseY, partialTick);
+	}
+	*///?}
 
 	/** Draws the screen. The default draws only the widgets; overrides call {@link #drawWidgets} where they belong. */
 	protected void draw(Ui graphics, int mouseX, int mouseY, float partialTick) {
@@ -106,7 +116,10 @@ public abstract class BrandedScreen extends Screen {
 
 	/** Draws the background and the screen's widgets (vanilla rendering). */
 	protected final void drawWidgets(Ui graphics, int mouseX, int mouseY, float partialTick) {
+		//? if >=26.1 {
 		super.extractRenderState(graphics.raw(), mouseX, mouseY, partialTick);
+		//?} else
+		/*super.render(graphics.raw(), mouseX, mouseY, partialTick);*/
 	}
 
 	@Override

@@ -1,10 +1,15 @@
 package tr.mcapi.mod.fabric.compat;
 
 import com.mojang.blaze3d.platform.InputConstants;
+//? if >=26.1 {
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+//?} else
+/*import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;*/
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -16,7 +21,8 @@ import net.minecraft.resources.Identifier;
  * rendering and input events are bridged in {@code BrandedScreen}.
  *
  * <p>The {@code //? if} comments are Stonecutter conditions: each Minecraft version's build uncomments its own branch.
- * The source is kept in the state of the newest version (see {@code fabric/stonecutter.gradle}).
+ * The source is kept in the state of the newest version (see {@code fabric/stonecutter.gradle}). Up to 1.21.10
+ * {@code Identifier} is called {@code ResourceLocation}; {@code fabric/build.gradle} swaps the name for those builds.
  */
 public final class Compat {
 	public static final String MOD_ID = "liveserverbrowser";
@@ -44,6 +50,14 @@ public final class Compat {
 		/*minecraft.setScreen(screen);*/
 	}
 
+	/** Adds a widget to another mod's or vanilla's screen, in front of its other widgets (first in the click order). */
+	public static void addWidgetFirst(Screen screen, AbstractWidget widget) {
+		//? if >=26.1 {
+		Screens.getWidgets(screen).add(0, widget);
+		//?} else
+		/*Screens.getButtons(screen).add(0, widget);*/
+	}
+
 	/** Shows a vanilla system toast, replacing one of the same kind that is still visible. */
 	public static void toast(Minecraft minecraft, Component title, Component message) {
 		//? if >=26.2 {
@@ -65,7 +79,11 @@ public final class Compat {
 
 	/** Registers a key mapping in the mod's own Controls category. Unbound keys use {@link #UNBOUND}. */
 	public static KeyMapping registerKey(String name, int defaultKey) {
-		return KeyMappingHelper.registerKeyMapping(new KeyMapping(name, defaultKey, KeyMapping.Category.register(id("main"))));
+		KeyMapping key = new KeyMapping(name, defaultKey, KeyMapping.Category.register(id("main")));
+		//? if >=26.1 {
+		return KeyMappingHelper.registerKeyMapping(key);
+		//?} else
+		/*return KeyBindingHelper.registerKeyBinding(key);*/
 	}
 
 	/** Key code for a key mapping that has no default key. */

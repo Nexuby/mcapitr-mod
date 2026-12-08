@@ -246,11 +246,13 @@ Fabric API jars, not from memory.
 | Area | 1.21.6–8 | 1.21.9–10 | 1.21.11 | 26.1 | 26.2 | 26.3 |
 |---|---|---|---|---|---|---|
 | Draw class / screen render method | `GuiGraphics.render` | same | same | `GuiGraphicsExtractor.extractRenderState` | same | same |
+| Text / line / outline | `drawString`, `drawCenteredString`, `hLine`, `renderOutline` | same, `submitOutline` | same, `renderOutline` | `text`, `centeredText`, `horizontalLine`, `outline` | same | same |
 | Mouse / key events | `(x, y, button)` | `MouseButtonEvent` / `KeyEvent` | same | same | same | same |
 | Key mapping category | String | `KeyMapping.Category` | same | same | same | same |
 | Resource id class | `ResourceLocation` | same | `Identifier` | same | same | same |
 | Open screen | `Minecraft.screen` | same | same | same | `Gui.screen()` | same |
 | Fabric key API | `KeyBindingHelper` | same | same | `KeyMappingHelper` | same | same |
+| Fabric `Screens` widget list | `getButtons` | same | same | `getWidgets` | same | same |
 | Input numbering | GLFW | same | same | same | same | SDL (left button 1, Escape 41) |
 
 The same in the whole range: `Matrix3x2fStack` pose, `blit(RenderPipeline, …)`, `setTooltipForNextFrame`,
@@ -289,8 +291,9 @@ not affected.
 - Differences found by compiling: 26.1 has the open screen and `setScreen` on `Minecraft` and
   `Minecraft.getToastManager()`; 26.2 moved them to `Gui` (`screen()`, `setScreen`, `toastManager()`). Handled
   with `//? if >=26.2` in `Compat`; nothing else needed a change.
-- The 26.1 JAR is built against 26.1 and also compiled against 26.1.1 and 26.1.2 (`-Pminecraft_version=… 
-  -Pfabric_api_version=…`), locally and in the CI job `patch-versions`.
+- The 26.1 JAR is built against 26.1 and also compiled against 26.1.1 and 26.1.2, locally and in the CI job
+  `patch-versions` (since Phase 3 with `-Ppatch_node=26.1 -Ppatch_minecraft=… -Ppatch_fabric_api=…`; a plain
+  `-Pminecraft_version` changes every node).
 - CI and release collect `fabric/versions/*/build/libs/*.jar` into `dist/`.
 - `-Pmcapi.commonOnly=true` still skips Minecraft, but Gradle now needs the Stonecutter plugin (cached after the
   first online build).
@@ -302,3 +305,27 @@ not affected.
   26.2 three times, one with the options reset, one without any debug code); a debug log of that screen showed the
   button first in the click order. If players report it, look at the order of `Screen.children()` after other
   mods add widgets.
+
+### Phase 3 (done 2026-12-08): 1.21.9–1.21.10 and 1.21.11
+
+- New nodes `:fabric:1.21.9` (built against 1.21.9, `minecraft_dependency` `>=1.21.9 <1.21.11`, Fabric API
+  0.134.1+1.21.9) and `:fabric:1.21.11` (`~1.21.11`, Fabric API 0.141.7+1.21.11), both `java_version=21`. They use
+  `fabric-loom-remap` with Mojang mappings; the JARs have Java 21 class files (major 65), intermediary names, and
+  the mixin target remapped in place (`method_36877`), so no refmap is needed.
+- Code changes, all inside `compat/` and `BrandedScreen`: `//? if >=26.1` for the draw class and the render
+  method, text/line method names, the Fabric key API and `Screens.getButtons`/`getWidgets` (new
+  `Compat.addWidgetFirst`); `//? elif >=1.21.11` for `renderOutline` vs `submitOutline`. `Identifier` is renamed to
+  `ResourceLocation` below 1.21.11 by a Stonecutter string replacement in `fabric/build.gradle`.
+- The `patch_node`/`patch_minecraft`/`patch_fabric_api` properties limit a patch-version build to one node; CI
+  compiles `1.21.9` against 1.21.10 (Fabric API 0.138.4+1.21.10). Done locally too.
+- Checked: `./gradlew build` (5 JARs, 162 tests). In-game (dev client, English, window 522 px wide so GUI scale 1):
+  - 1.21.11: multiplayer button with tooltip, overview, Enter lookup, server page with icon and chart tooltip,
+    copy address and favorite toasts, Favorites tab with double-click, Compare tab, Settings (key hint), footer
+    link confirmation.
+  - 1.21.9: multiplayer button, overview (outlined box), Enter lookup, server page with icon and chart, copy
+    address toast, diagnostics run.
+  - No mod errors in either log. Not tried on 1.21.x: HUD, notifications, joining a server, the disconnect-screen
+    button.
+- For Phase 4: 1.21.6–1.21.8 also call it `renderOutline`; only 1.21.9–1.21.10 use `submitOutline`, so the
+  `Ui.outline` condition has to change when the 1.21.6 node is added.
+

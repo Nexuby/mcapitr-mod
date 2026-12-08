@@ -5,6 +5,18 @@ apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabr
 
 def javaVersion = Integer.parseInt(project.java_version)
 
+// CI compiles one node against a later release in its range: -Ppatch_node=1.21.9 -Ppatch_minecraft=1.21.10
+// -Ppatch_fabric_api=…  (a plain -Pminecraft_version would change every node, including the obfuscated ones).
+def patched = providers.gradleProperty('patch_node').getOrNull() == sc.current.version
+def minecraftVersion = patched ? providers.gradleProperty('patch_minecraft').get() : project.minecraft_version
+def fabricApiVersion = patched ? providers.gradleProperty('patch_fabric_api').get() : project.fabric_api_version
+
+// Minecraft 1.21.10 and earlier call net.minecraft.resources.Identifier "ResourceLocation" (same package and methods).
+// The source uses the new name; older builds get the old one.
+stonecutter.replacements.string(sc.current.parsed.matches('>=1.21.11')) {
+	replace('ResourceLocation', 'Identifier')
+}
+
 version = "${project.mod_version}+${sc.current.version}"
 
 base {
@@ -23,14 +35,14 @@ loom {
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
 	if (obfuscated) {
 		mappings loom.officialMojangMappings()
 		modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-		modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 	} else {
 		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
-		implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 	}
 
 	implementation project(':common')
