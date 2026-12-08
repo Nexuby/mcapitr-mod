@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#15243d"/>
+      <stop offset="1" stop-color="#0a111f"/>
+    </linearGradient>
+    <linearGradient id="row" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f3354"/>
+      <stop offset="1" stop-color="#18294a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.35" r="0.65">
+      <stop offset="0" stop-color="#4fc3f7" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#4fc3f7" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip"><rect x="16" y="16" width="480" height="480" rx="96"/></clipPath>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect x="16" y="16" width="480" height="480" fill="url(#bg)"/>
+    <rect x="16" y="16" width="480" height="480" fill="url(#glow)"/>
+  </g>
+  <rect x="18" y="18" width="476" height="476" rx="94" fill="none" stroke="#4fc3f7" stroke-opacity="0.35" stroke-width="4" shape-rendering="geometricPrecision"/>
+
+<g transform="translate(0,11)">
+  <!-- three server rows -->
+  <g>
+    <!-- row 1 -->
+    <rect x="76" y="156" width="360" height="84" rx="14" fill="url(#row)" stroke="#4fc3f7" stroke-width="5" shape-rendering="geometricPrecision"/>
+    <rect x="96" y="172" width="52" height="52" fill="#4fc3f7"/>
+    <rect x="96" y="172" width="52" height="16" fill="#9be3ff"/>
+    <rect x="110" y="196" width="10" height="10" fill="#2a8fc0"/><rect x="128" y="204" width="10" height="10" fill="#2a8fc0"/>
+    <rect x="166" y="178" width="150" height="16" rx="4" fill="#e8f1ff" shape-rendering="geometricPrecision"/>
+    <rect x="166" y="204" width="104" height="12" rx="4" fill="#7f93b5" shape-rendering="geometricPrecision"/>
+    <rect x="356" y="208" width="10" height="14" fill="#55ff55"/><rect x="370" y="200" width="10" height="22" fill="#55ff55"/>
+    <rect x="384" y="192" width="10" height="30" fill="#55ff55"/><rect x="398" y="182" width="10" height="40" fill="#55ff55"/>
+
+    <!-- row 2 -->
+    <rect x="76" y="252" width="360" height="84" rx="14" fill="url(#row)" shape-rendering="geometricPrecision"/>
+    <rect x="96" y="268" width="52" height="52" fill="#7ed957"/>
+    <rect x="96" y="268" width="52" height="14" fill="#a8f07f"/>
+    <rect x="96" y="282" width="52" height="38" fill="#8a5a33"/>
+    <rect x="104" y="282" width="10" height="8" fill="#7ed957"/><rect x="128" y="282" width="12" height="10" fill="#7ed957"/>
+    <rect x="112" y="300" width="10" height="10" fill="#6b4426"/><rect x="132" y="306" width="8" height="8" fill="#a5734a"/>
+    <rect x="166" y="274" width="128" height="16" rx="4" fill="#e8f1ff" shape-rendering="geometricPrecision"/>
+    <rect x="166" y="300" width="150" height="12" rx="4" fill="#7f93b5" shape-rendering="geometricPrecision"/>
+    <rect x="356" y="304" width="10" height="14" fill="#55ff55"/><rect x="370" y="296" width="10" height="22" fill="#55ff55"/>
+    <rect x="384" y="288" width="10" height="30" fill="#55ff55"/><rect x="398" y="278" width="10" height="40" fill="#3b5476"/>
+
+    <!-- row 3 -->
+    <rect x="76" y="348" width="360" height="84" rx="14" fill="url(#row)" shape-rendering="geometricPrecision"/>
+    <rect x="96" y="364" width="52" height="52" fill="#ffb74d"/>
+    <rect x="96" y="364" width="52" height="16" fill="#ffd28a"/>
+    <rect x="106" y="390" width="12" height="12" fill="#d9822b"/><rect x="128" y="384" width="10" height="10" fill="#d9822b"/>
+    <rect x="166" y="370" width="140" height="16" rx="4" fill="#e8f1ff" shape-rendering="geometricPrecision"/>
+    <rect x="166" y="396" width="92" height="12" rx="4" fill="#7f93b5" shape-rendering="geometricPrecision"/>
+    <rect x="356" y="400" width="10" height="14" fill="#ffd54f"/><rect x="370" y="392" width="10" height="22" fill="#ffd54f"/>
+    <rect x="384" y="384" width="10" height="30" fill="#3b5476"/><rect x="398" y="374" width="10" height="40" fill="#3b5476"/>
+  </g>
+
+  <!-- search bar -->
+  <g shape-rendering="geometricPrecision">
+    <rect x="76" y="58" width="262" height="58" rx="29" fill="#0d1729" stroke="#2c4366" stroke-width="4"/>
+    <circle cx="112" cy="85" r="13" fill="none" stroke="#4fc3f7" stroke-width="6"/>
+    <line x1="121" y1="94" x2="133" y2="106" stroke="#4fc3f7" stroke-width="7" stroke-linecap="round"/>
+    <rect x="150" y="80" width="150" height="11" rx="5" fill="#4a6286"/>
+  </g>
+  <!-- live badge -->
+  <g shape-rendering="geometricPrecision">
+    <circle cx="404" cy="87" r="38" fill="#55ff55" fill-opacity="0.16"/>
+    <circle cx="404" cy="87" r="26" fill="#55ff55" fill-opacity="0.28"/>
+    <circle cx="404" cy="87" r="16" fill="#55ff55"/>
+    <circle cx="399" cy="82" r="5" fill="#e6ffe6"/>
+  </g>
+</g>
+</svg>

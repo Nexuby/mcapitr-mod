@@ -1,5 +1,7 @@
 # Live Server Browser - MCAPI.TR
 
+![Live Server Browser](media/brand/banner.png)
+
 A Fabric client mod that adds a server browser to Minecraft's multiplayer screen. Find servers, see their
 live status and player history, and check why a server does not connect, without leaving the game.
 
@@ -30,6 +32,15 @@ Press **Server Browser** in the top-right corner of the multiplayer screen, or s
   - **Play history**: when you joined and left servers and the total time per server.
 
 Languages: English, Turkish, German and Spanish.
+
+### Screenshots
+
+| | |
+|---|---|
+| ![Discover](media/gallery/03-discover.png) | ![Server details](media/gallery/05-server-details.png) |
+| ![Compare](media/gallery/06-compare.png) | ![Connection check](media/gallery/07-connection-check.png) |
+
+More in [`media/gallery`](media/gallery). The mod icon is drawn in [`media/brand/icon.svg`](media/brand/icon.svg).
 
 ### What the numbers mean
 
