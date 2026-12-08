@@ -15,9 +15,13 @@ import net.minecraft.client.input.MouseButtonEvent;
 /*import net.minecraft.Util;*/
 import net.minecraft.network.chat.Component;
 
+import tr.mcapi.mod.domain.model.Edition;
 import tr.mcapi.mod.fabric.compat.Compat;
 import tr.mcapi.mod.fabric.compat.Ui;
+import tr.mcapi.mod.fabric.rendering.IconTextures;
 import tr.mcapi.mod.fabric.rendering.UiText;
+import tr.mcapi.mod.fabric.widget.ServerRowList;
+import tr.mcapi.mod.validation.ServerAddress;
 
 /**
  * Base for all Live Server Browser screens: the mod name in the header and a "Live data by MCAPI.TR" line in the
@@ -180,5 +184,10 @@ public abstract class BrandedScreen extends Screen {
 	@Override
 	public void onClose() {
 		show(parent);
+	}
+
+	/** Draws a server's icon (or the vanilla placeholder) for a list row; the icon is asked for only when drawn. */
+	protected ServerRowList.IconPainter iconPainter(ServerAddress address, Edition edition) {
+		return (graphics, x, y, size) -> IconTextures.drawServer(graphics, context.services().icons(), address, edition, x, y, size);
 	}
 }

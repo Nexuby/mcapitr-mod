@@ -101,6 +101,15 @@ public final class ApiEndpoints {
 	}
 
 	/**
+	 * {@code GET /icon/dynamic?server=} for a Java server: the stored 64x64 favicon as PNG, or MCAPI.TR's WebP logo
+	 * when there is none. The address is percent-encoded like a path segment ({@code ':'} is allowed in a query).
+	 */
+	public URI icon(ServerAddress address) {
+		Objects.requireNonNull(address, "address");
+		return URI.create(base + "/icon/dynamic?server=" + encodePathSegment(address.toApiAddress(Edition.JAVA.defaultPort())));
+	}
+
+	/**
 	 * Percent-encodes one RFC 3986 path segment. Unreserved characters and {@code ':'} (allowed in a segment and
 	 * used as in the API documentation examples) stay as they are; everything else is UTF-8 percent-encoded.
 	 */

@@ -19,6 +19,8 @@ public final class ServerIcon {
 	public static final int MAX_SIDE = 128;
 	/** Limit on the base64 text; a 64x64 PNG is normally well under 16 KB. */
 	public static final int MAX_DATA_URL_LENGTH = 64 * 1024;
+	/** Limit on raw PNG bytes: what {@link #MAX_DATA_URL_LENGTH} base64 characters can hold. */
+	public static final int MAX_PNG_BYTES = MAX_DATA_URL_LENGTH / 4 * 3;
 	private static final String PREFIX = "data:image/png;base64,";
 	private static final byte[] PNG_SIGNATURE = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
 
@@ -45,6 +47,18 @@ public final class ServerIcon {
 		} catch (IllegalArgumentException e) {
 			return Optional.empty();
 		}
+		return fromPng(png);
+	}
+
+	/**
+	 * Returns the icon for raw PNG bytes (the {@code /icon/dynamic} answer), or empty when they are too large, not a
+	 * PNG or the image is larger than {@link #MAX_SIDE}.
+	 */
+	public static Optional<ServerIcon> fromPng(byte[] bytes) {
+		if (bytes == null || bytes.length > MAX_PNG_BYTES) {
+			return Optional.empty();
+		}
+		byte[] png = bytes.clone();
 		// Signature (8) + IHDR length (4) + "IHDR" (4) + width (4) + height (4)
 		if (png.length < 24 || !Arrays.equals(Arrays.copyOf(png, 8), PNG_SIGNATURE)
 				|| png[12] != 'I' || png[13] != 'H' || png[14] != 'D' || png[15] != 'R') {

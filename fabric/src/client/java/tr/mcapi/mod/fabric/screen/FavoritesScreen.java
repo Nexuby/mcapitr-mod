@@ -71,7 +71,8 @@ public final class FavoritesScreen extends TabbedScreen {
 					+ Component.translatable("liveserverbrowser.favorites.added", UiText.relativeTime(favorite.addedAt(), Instant.now())).getString()
 					+ (favorite.notifications() ? "  |  " + Component.translatable("liveserverbrowser.favorites.notify_on").getString() : "");
 			rows.add(new ServerRowList.Row(favorite.displayName(), UiText.edition(favorite.edition()), UiText.GRAY, second,
-					Component.translatable("liveserverbrowser.discover.row.tooltip", favorite.address().toDisplayString())));
+					Component.translatable("liveserverbrowser.discover.row.tooltip", favorite.address().toDisplayString()),
+					iconPainter(favorite.address(), favorite.edition())));
 		}
 		list.setRows(rows);
 		list.select(keepSelection);

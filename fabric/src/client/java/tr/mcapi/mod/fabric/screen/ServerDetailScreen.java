@@ -21,6 +21,7 @@ import tr.mcapi.mod.domain.model.HistoryPeriod;
 import tr.mcapi.mod.domain.model.HistorySeries;
 import tr.mcapi.mod.domain.model.HistorySummary;
 import tr.mcapi.mod.domain.model.ServerHistory;
+import tr.mcapi.mod.domain.model.ServerIcon;
 import tr.mcapi.mod.domain.model.ServerStatus;
 import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.domain.repository.FavoritesRepository;
@@ -219,6 +220,9 @@ public final class ServerDetailScreen extends BrandedScreen {
 	private void loadStatus() {
 		statusTracker.start(() -> data.status(server.address(), server.edition()), newState -> {
 			status = newState;
+			if (newState instanceof LoadState.Loaded<ServerStatus> loaded && loaded.value().icon() != null) {
+				context.services().icons().remember(server.address(), server.edition(), loaded.value().icon());
+			}
 			updateButtons();
 		});
 	}
@@ -268,11 +272,11 @@ public final class ServerDetailScreen extends BrandedScreen {
 		int y = 22;
 		int textLeft = left;
 		int textWidth = infoWidth;
-		if (status instanceof LoadState.Loaded<ServerStatus> loaded && loaded.value().icon() != null
-				&& IconTextures.draw(graphics, loaded.value().icon(), left, y, ICON_SIZE)) {
-			textLeft = left + ICON_SIZE + 5;
-			textWidth = infoWidth - ICON_SIZE - 5;
-		}
+		ServerIcon icon = status instanceof LoadState.Loaded<ServerStatus> loaded && loaded.value().icon() != null
+				? loaded.value().icon() : context.services().icons().icon(server.address(), server.edition()).orElse(null);
+		IconTextures.drawOrPlaceholder(graphics, icon, left, y, ICON_SIZE);
+		textLeft = left + ICON_SIZE + 5;
+		textWidth = infoWidth - ICON_SIZE - 5;
 		y = drawLine(graphics, Component.translatable("liveserverbrowser.detail.edition", UiText.edition(server.edition())),
 				textLeft, y, textWidth, UiText.GRAY);
 		y = drawStatus(graphics, locale, now, textLeft, textWidth, y);

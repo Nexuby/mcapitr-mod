@@ -11,6 +11,7 @@ key are needed.
 Press **Server Browser** in the top-right corner of the multiplayer screen, or set a key for
 *Open Live Server Browser* in Options > Controls > Key Binds (unbound by default).
 
+- **Server icons** in every list, next to each server.
 - **Overview**: look up any Java or Bedrock address, platform totals, the top trending servers, your favorites
   and the servers you opened in this session.
 - **Discover**: servers from the MCAPI.TR catalog, most players first.
@@ -22,7 +23,7 @@ Press **Server Browser** in the top-right corner of the multiplayer screen, or s
   page on mcapi.tr.
 - **Connection check**: DNS, SRV, network connection and Minecraft status response, checked from MCAPI.TR. Also
   offered on the disconnect screen for the server you tried to join.
-- **Settings** (top-right of every tab). Off by default:
+- **Settings** (top-left of every tab). Off by default:
   - **Notifications**: a toast when a favorite marked with *Notify* comes online or goes offline (up to 10
     servers, checked every 2 to 15 minutes while the game runs).
   - **HUD**: address, players in the tab list, your ping and session time, from your own client only.
@@ -70,7 +71,8 @@ The mod runs on the client only and does nothing on servers.
   times, never your player name or UUID, and can be cleared in Settings.
 - With notifications turned on, the addresses of the favorites you marked are checked in the background while
   the game runs (at most 10 servers, at least 2 minutes apart). The HUD sends no requests.
-- The mod limits itself to 30 requests per minute and honours the API's rate limits.
+- The mod limits itself to 30 requests per minute and honours the API's rate limits. Server icons in lists are
+  fetched separately (one small request per Java server you see, at most 120 per minute) and kept in memory only.
 
 ## Building
 

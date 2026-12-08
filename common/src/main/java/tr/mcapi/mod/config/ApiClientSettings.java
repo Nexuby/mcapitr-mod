@@ -73,6 +73,15 @@ public record ApiClientSettings(
 				30);
 	}
 
+	/**
+	 * Settings for the separate icon transport: same API base and timeouts, at most 2 requests at a time and no
+	 * retries, so list icons never hold up the requests the player is waiting for. A favicon is well under 64 KiB.
+	 */
+	public ApiClientSettings forIcons() {
+		return new ApiClientSettings(baseUri, connectTimeout, requestTimeout, 64 * 1024, 2, 128, 0, retryBaseDelay,
+				maxRetryAfter, requestsPerMinute);
+	}
+
 	public ApiClientSettings withBaseUri(URI uri) {
 		return new ApiClientSettings(uri, connectTimeout, requestTimeout, maxBodyBytes, maxConcurrentRequests,
 				maxPendingRequests, maxRetries, retryBaseDelay, maxRetryAfter, requestsPerMinute);

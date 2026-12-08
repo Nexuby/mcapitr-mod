@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 
@@ -23,6 +24,7 @@ import tr.mcapi.mod.api.endpoint.ApiEndpoints;
 import tr.mcapi.mod.api.exception.McapiApiException;
 import tr.mcapi.mod.domain.model.Edition;
 import tr.mcapi.mod.domain.model.HistoryPeriod;
+import tr.mcapi.mod.domain.model.ServerIcon;
 import tr.mcapi.mod.infrastructure.http.HttpTransport;
 import tr.mcapi.mod.infrastructure.http.RetryAfter;
 import tr.mcapi.mod.infrastructure.ratelimit.TokenBucketRateLimiter;
@@ -104,6 +106,24 @@ public final class McapiApiClient {
 				throw failure(response);
 			}
 			return parse(response, HistoryResponseDto.class);
+		});
+	}
+
+	/**
+	 * The favicon MCAPI.TR has stored for a Java server. Empty when MCAPI.TR answers with its own logo (marked by
+	 * {@code X-MCAPI-Icon-Source: brand-*} and sent as WebP), or when the PNG fails {@link ServerIcon#fromPng}.
+	 */
+	public CompletableFuture<Optional<ServerIcon>> fetchIcon(ServerAddress address) {
+		return send(endpoints.icon(address), response -> {
+			if (response.statusCode() != 200) {
+				throw failure(response);
+			}
+			String source = response.header("X-MCAPI-Icon-Source").orElse("");
+			String type = response.header("Content-Type").orElse("");
+			if (source.startsWith("brand") || !type.toLowerCase(java.util.Locale.ROOT).startsWith("image/png")) {
+				return Optional.empty();
+			}
+			return ServerIcon.fromPng(response.body());
 		});
 	}
 

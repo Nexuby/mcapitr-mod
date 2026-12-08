@@ -17,6 +17,7 @@ import tr.mcapi.mod.api.endpoint.ApiEndpoints;
 import tr.mcapi.mod.api.exception.McapiApiException;
 import tr.mcapi.mod.domain.model.Edition;
 import tr.mcapi.mod.domain.model.HistoryPeriod;
+import tr.mcapi.mod.domain.model.ServerIconTest;
 import tr.mcapi.mod.infrastructure.http.HttpTransport;
 import tr.mcapi.mod.infrastructure.ratelimit.TokenBucketRateLimiter;
 import tr.mcapi.mod.testsupport.MockApiServer;
@@ -59,6 +60,27 @@ class McapiApiClientTest {
 		assertEquals(1, dto.data().size());
 		assertEquals("/api/v1/servers", server.requests().get(0).rawPath());
 		assertEquals("limit=25&page=1&sort=players", server.requests().get(0).rawQuery());
+	}
+
+	private static MockApiServer.Responder image(String type, String source, byte[] body) {
+		return exchange -> {
+			exchange.getResponseHeaders().set("Content-Type", type);
+			exchange.getResponseHeaders().set("X-MCAPI-Icon-Source", source);
+			exchange.sendResponseHeaders(200, body.length);
+			try (java.io.OutputStream out = exchange.getResponseBody()) {
+				out.write(body);
+			}
+		};
+	}
+
+	@Test
+	void iconIsTheStoredPngAndEmptyForTheBrandFallback() throws Exception {
+		server.enqueue(image("image/png", "stored", ServerIconTest.png(64, 64)));
+		server.enqueue(image("image/webp", "brand-fallback", new byte[] {'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'E', 'B', 'P'}));
+		assertEquals(64, await(client.fetchIcon(address)).orElseThrow().width());
+		assertTrue(await(client.fetchIcon(address)).isEmpty());
+		assertEquals("/api/v1/icon/dynamic", server.requests().get(0).rawPath());
+		assertEquals("server=play.example.net", server.requests().get(0).rawQuery());
 	}
 
 	@Test

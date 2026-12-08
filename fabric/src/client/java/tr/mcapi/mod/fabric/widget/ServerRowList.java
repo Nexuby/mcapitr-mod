@@ -15,8 +15,22 @@ import tr.mcapi.mod.fabric.rendering.UiText;
 public final class ServerRowList {
 	public static final int ROW_HEIGHT = 24;
 
-	/** One row. {@code badge} is drawn right-aligned on the first line, always as text (not colour alone). */
-	public record Row(String primary, Component badge, int badgeColor, String secondary, Component tooltip) {
+	public static final int ICON_SIZE = 20;
+
+	/** Draws a row's server icon in an {@link #ICON_SIZE} square. */
+	@FunctionalInterface
+	public interface IconPainter {
+		void draw(Ui graphics, int x, int y, int size);
+	}
+
+	/**
+	 * One row. {@code badge} is drawn right-aligned on the first line, always as text (not colour alone).
+	 * {@code icon} may be null: the row then has no icon column.
+	 */
+	public record Row(String primary, Component badge, int badgeColor, String secondary, Component tooltip, IconPainter icon) {
+		public Row(String primary, Component badge, int badgeColor, String secondary, Component tooltip) {
+			this(primary, badge, badgeColor, secondary, tooltip, null);
+		}
 	}
 
 	private List<Row> rows = List.of();
@@ -78,14 +92,19 @@ public final class ServerRowList {
 			if (hovered) {
 				hoveredIndex = i;
 			}
-			int textWidth = right - left - 12;
+			int textLeft = left + 6;
+			if (row.icon() != null) {
+				row.icon().draw(graphics, left + 3, y + (ROW_HEIGHT - 1 - ICON_SIZE) / 2, ICON_SIZE);
+				textLeft = left + 3 + ICON_SIZE + 4;
+			}
+			int textWidth = right - textLeft - 6;
 			int badgeWidth = row.badge() == null ? 0 : font.width(row.badge());
-			graphics.text(font, UiText.fit(font, row.primary(), Math.max(10, textWidth - badgeWidth - 8)), left + 6, y + 3, UiText.WHITE, false);
+			graphics.text(font, UiText.fit(font, row.primary(), Math.max(10, textWidth - badgeWidth - 8)), textLeft, y + 3, UiText.WHITE, false);
 			if (row.badge() != null) {
 				graphics.text(font, row.badge(), right - 6 - badgeWidth, y + 3, row.badgeColor(), false);
 			}
 			if (row.secondary() != null) {
-				graphics.text(font, UiText.fit(font, row.secondary(), textWidth), left + 6, y + 13, UiText.GRAY, false);
+				graphics.text(font, UiText.fit(font, row.secondary(), textWidth), textLeft, y + 13, UiText.GRAY, false);
 			}
 		}
 		graphics.disableScissor();

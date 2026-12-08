@@ -21,6 +21,7 @@ import tr.mcapi.mod.domain.model.TrendPage;
 import tr.mcapi.mod.domain.model.TrendServer;
 import tr.mcapi.mod.fabric.compat.Compat;
 import tr.mcapi.mod.fabric.compat.Ui;
+import tr.mcapi.mod.fabric.rendering.IconTextures;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.ui.DisplayFormat;
 import tr.mcapi.mod.ui.LoadState;
@@ -35,6 +36,8 @@ import tr.mcapi.mod.validation.ServerAddress;
  */
 public final class OverviewScreen extends TabbedScreen {
 	private static final int LINE = 11;
+	/** Server icons in the quick lists, as tall as a line of text. */
+	private static final int QUICK_ICON = 9;
 	private static final int MAX_WIDTH = 460;
 	private static final int TOP_TRENDS = 5;
 	private static final int QUICK_ENTRIES = 4;
@@ -261,10 +264,13 @@ public final class OverviewScreen extends TabbedScreen {
 	}
 
 	private int link(Ui graphics, String text, String suffix, ServerSummary server, int x, int y, int width) {
-		String shown = UiText.fit(font, text, Math.max(20, width - font.width(suffix)));
-		graphics.text(font, shown, x, y, UiText.WHITE, false);
-		graphics.text(font, UiText.fit(font, suffix, width - font.width(shown)), x + font.width(shown), y, UiText.GRAY, false);
-		links.add(new Link(x, y, font.width(shown), server));
+		IconTextures.drawServer(graphics, context.services().icons(), server.address(), server.edition(), x, y - 1, QUICK_ICON);
+		int textX = x + QUICK_ICON + 3;
+		int textWidth = width - QUICK_ICON - 3;
+		String shown = UiText.fit(font, text, Math.max(20, textWidth - font.width(suffix)));
+		graphics.text(font, shown, textX, y, UiText.WHITE, false);
+		graphics.text(font, UiText.fit(font, suffix, textWidth - font.width(shown)), textX + font.width(shown), y, UiText.GRAY, false);
+		links.add(new Link(x, y, textX - x + font.width(shown), server));
 		return y + LINE;
 	}
 

@@ -15,11 +15,13 @@ import tr.mcapi.mod.domain.model.Availability;
 import tr.mcapi.mod.domain.model.HistoryPeriod;
 import tr.mcapi.mod.domain.model.HistoryPoint;
 import tr.mcapi.mod.domain.model.ServerHistory;
+import tr.mcapi.mod.domain.model.ServerIcon;
 import tr.mcapi.mod.domain.model.ServerStatus;
 import tr.mcapi.mod.domain.model.ServerSummary;
 import tr.mcapi.mod.domain.service.CompareSet;
 import tr.mcapi.mod.fabric.compat.Compat;
 import tr.mcapi.mod.fabric.compat.Ui;
+import tr.mcapi.mod.fabric.rendering.IconTextures;
 import tr.mcapi.mod.fabric.rendering.UiText;
 import tr.mcapi.mod.ui.DisplayFormat;
 import tr.mcapi.mod.ui.LoadState;
@@ -33,6 +35,8 @@ import tr.mcapi.mod.ui.RequestTracker;
  */
 public final class CompareScreen extends TabbedScreen {
 	static final int[] COLORS = {0xFF4FC3F7, 0xFFFFB74D, 0xFF81C784, 0xFFE57373, 0xFFBA68C8};
+	/** Server icon in a column header, as tall as a line of text. */
+	private static final int HEADER_ICON = 9;
 	private static final int MAX_WIDTH = 520;
 	private static final int LABEL_WIDTH = 124;
 	private static final int LINE = 11;
@@ -145,8 +149,9 @@ public final class CompareScreen extends TabbedScreen {
 			int x = left + LABEL_WIDTH + i * columnWidth;
 			int color = COLORS[i % COLORS.length];
 			graphics.fill(x, top + 2, x + 6, top + 8, color);
+			IconTextures.drawOrPlaceholder(graphics, icon(entry), x + 9, top, HEADER_ICON);
 			boolean overRemove = isOverRemove(i, mouseX, mouseY);
-			graphics.text(font, UiText.fit(font, name(entry), columnWidth - 22), x + 9, top + 1, UiText.WHITE, true);
+			graphics.text(font, UiText.fit(font, name(entry), columnWidth - 34), x + 9 + HEADER_ICON + 3, top + 1, UiText.WHITE, true);
 			graphics.text(font, "x", x + columnWidth - 10, top + 1, overRemove ? UiText.RED : UiText.DARK_GRAY, false);
 			List<String> values = values(entry, locale);
 			for (int row = 0; row < values.size(); row++) {
@@ -166,6 +171,14 @@ public final class CompareScreen extends TabbedScreen {
 		if (contentBottom() - chartTop >= 40) {
 			extractChart(graphics, left, chartTop, tableRight(), contentBottom(), locale);
 		}
+	}
+
+	/** The icon from the loaded status, else from the icon service (which asks for it once). */
+	private ServerIcon icon(CompareSet.Entry entry) {
+		if (statuses.get(entry.key()) instanceof LoadState.Loaded<ServerStatus> loaded && loaded.value().icon() != null) {
+			return loaded.value().icon();
+		}
+		return context.services().icons().icon(entry.address(), entry.edition()).orElse(null);
 	}
 
 	private String name(CompareSet.Entry entry) {

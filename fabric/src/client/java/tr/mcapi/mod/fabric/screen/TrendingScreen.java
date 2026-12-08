@@ -51,7 +51,7 @@ public final class TrendingScreen extends PagedServerScreen<TrendPage> {
 					trend.recordPlayers() == null ? UiText.unknown() : Component.literal(DisplayFormat.integer(trend.recordPlayers(), locale)),
 					trend.observedOnlinePercentage() == null ? UiText.unknown() : UiText.percent(trend.observedOnlinePercentage(), locale));
 			rows.add(new ServerRowList.Row("#" + trend.rank() + "  " + server.address().toDisplayString(), badge, UiText.ACCENT,
-					second, tooltip));
+					second, tooltip, iconPainter(server.address(), server.edition())));
 		}
 		return rows;
 	}

@@ -51,6 +51,7 @@ No mixins are needed for the vertical slice.
 | GET | `/servers` | `limit` (1–100, default 50), `page` (≥1), `sort` (`id`/`players`/`recent`) | 60 / 60 s / IP | Response `SavedServersResponse`: `data[]` + `meta{limit,hasNext,nextCursor,page,nextPage,as_of,sort}`. Do not combine `page` and `cursor`. No favicon in this response. |
 | GET | `/status/{address}` | path only | 120 / 60 s / IP | `ServerStatus` or `CompactServerStatus`. **404 means "no usable Minecraft status"** (offline / DNS / timeout) and still carries a JSON body with `reason_code`. 503 may carry `LOOKUP_DEADLINE`. Cached 60 s server-side. |
 | GET | `/history/{address}` | `period` (`24h`/`7d`/`30d`) | 30 / 60 s / IP | Read-only, never probes. **404 means "address is not in the saved catalog"** (no history), not offline. Points: `maxItems 169`; empty buckets are unknown, not offline. `observed_online_percentage` is an observation ratio, not uptime. |
+| GET | `/icon/dynamic` | `server` (Java address, default port omitted) | 5000 / 60 s / IP (images) | Added 2026-12-09 for list icons. 200 always: the stored favicon as `image/png` (64×64, `X-MCAPI-Icon-Source: stored`, `live` or `last-good`), or MCAPI.TR's logo as `image/webp` with `X-MCAPI-Icon-Source: brand-default`/`brand-fallback` when there is none (Bedrock servers never have one). The mod treats the WebP logo as "no icon". |
 
 Error body (`ErrorResponse`): `status`, `error`, `message`, `reason_code` (all optional).
 Status codes: 400 invalid input, 404 see above, 429 rate limited (honor `Retry-After`), 500, 503 (honor `Retry-After`).
@@ -199,7 +200,7 @@ equal key sets). Cache TTLs added: trends 5 min, stats 10 min, diagnostics 60 s.
 | HUD | `hud/ServerHud` (Fabric `HudElementRegistry.addLast`) | Off by default. Address (follows vanilla's *hide server address*), tab-list player count, own latency from `PlayerInfo`, session time. No API requests. Hidden in singleplayer and with F3 open. Position, scale, background opacity, per-line toggles. |
 | Play history | `domain/repository/SessionHistoryRepository`, `integration/PlaySessionTracker` | Off by default; `sessions.json`, last 50 sessions, totals for 100 servers, sessions under 5 s dropped. Only address + times; no name/UUID. Clear button with confirmation. |
 | Compare | `domain/service/CompareSet` (in memory, 2–5), `screen/CompareScreen` (5th tab) | `/status` + `/history?period=24h` per server through the cache. Missing values show "-". Chart: average players, five fixed colours matching the header swatches, gaps where buckets are missing. Header click opens the server, "x" removes it. |
-| Server icons | `domain/model/ServerIcon`, `rendering/IconTextures` | `favicon` from `/status` (no extra request). Checked before Minecraft sees it: PNG data URL, ≤ 64 KB text, PNG signature, IHDR size ≤ 128×128. Decoded by `NativeImage` on the render thread (64×64), at most 32 textures, LRU release; a broken image is not retried. Shown on the server page only (list endpoints do not return favicons). |
+| Server icons | `domain/model/ServerIcon`, `rendering/IconTextures` | `favicon` from `/status` (no extra request). Checked before Minecraft sees it: PNG data URL, ≤ 64 KB text, PNG signature, IHDR size ≤ 128×128. Decoded by `NativeImage` on the render thread (64×64), at most 32 textures, LRU release; a broken image is not retried. Since 2026-12-09 also in lists; see "Server icons in lists" below. |
 | CI | `.github/workflows/ci.yml`, `release.yml` | Wrapper validation, Temurin 25, Gradle cache, `./gradlew build`, JAR artifact. Release: tag `v*` or manual, SHA256SUMS, **draft** GitHub release; no Modrinth/CurseForge upload. |
 | Docs | `CHANGELOG.md`, `docs/RELEASE.md`, `docs/PROJECT_DESCRIPTION.md` | |
 
@@ -207,7 +208,7 @@ equal key sets). Cache TTLs added: trends 5 min, stats 10 min, diagnostics 60 s.
 
 - Player-count threshold notifications; `/status/bulk` (needs POST in the transport).
 - Mod Menu integration (settings are reachable from every tab instead).
-- Icons in list rows (the list endpoints have no favicon); icon disk cache.
+- Icon disk cache (list icons, added 2026-12-09, are kept in memory only).
 - Docs from the spec not written: ARCHITECTURE, API_INTEGRATION, PERFORMANCE, TESTING, COMPATIBILITY,
   BACKEND_REQUIREMENTS (much of it is in this file).
 - The untested items listed above, and the in-game checks listed as not tried below.
@@ -403,3 +404,17 @@ recording runs (a stray click started one; it ended when the game was closed and
   Settings started a recording). `TabbedScreen` now places it at x = 4. Checked in Lunar 1.21.10 in a small window
   at GUI scale 4: it does not touch the centred title and opens Settings. The Server Browser button on the vanilla
   multiplayer screen is still in the top right corner.
+- **Server icons in lists (2026-12-09):** the owner found the lists too plain. Discover, Trending and Favorites rows
+  now start with a 20 px server icon, the Overview quick lists and the Compare column headers with a 9 px one, and
+  the server page always has its icon square. A server without an icon, a Bedrock server and an icon that is still
+  loading show vanilla's `textures/misc/unknown_server.png` (present in all six Minecraft versions' client JARs).
+  - `/servers` and `/trends` carry no favicon (`/trends` has a `favicon` field, but it is the stored hash and was
+    `null` for every server checked), so each icon is one `GET /icon/dynamic?server=` request (`ServerIconService`).
+  - It asks only for rows that are drawn, once per address. A found icon is kept 1 hour, "no icon" 15 minutes, a
+    failure 1 minute (a 429 or the local budget: until it allows again). At most 300 addresses in memory. An icon
+    that came with `/status` (server page) is remembered and costs no request. Bedrock is never asked.
+  - Separate transport (2 at a time, no retries, 64 KiB body limit) and its own budget of 120 per minute, so a page
+    of 25 icons neither waits behind nor uses up the 30-per-minute budget of the player's own requests. The API's
+    image limit is 5000 per minute.
+  - `IconTextures` keeps up to 128 textures (was 32): a list at GUI scale 1 shows about 40 rows, and with 32 the
+    LRU would have re-uploaded textures every frame.

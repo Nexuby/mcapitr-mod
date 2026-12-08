@@ -38,7 +38,8 @@ public final class DiscoverScreen extends PagedServerScreen<DiscoverPage> {
 		for (ServerSummary server : value.servers()) {
 			rows.add(new ServerRowList.Row(server.address().toDisplayString(), UiText.availability(server.availability()),
 					UiText.availabilityColor(server.availability()), UiText.summaryLine(server, locale, now),
-					Component.translatable("liveserverbrowser.discover.row.tooltip", server.address().toDisplayString())));
+					Component.translatable("liveserverbrowser.discover.row.tooltip", server.address().toDisplayString()),
+					iconPainter(server.address(), server.edition())));
 		}
 		return rows;
 	}

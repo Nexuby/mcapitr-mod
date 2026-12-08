@@ -29,6 +29,14 @@ class ApiEndpointsTest {
 	}
 
 	@Test
+	void iconAsksForTheJavaAddress() throws Exception {
+		assertEquals("https://mcapi.tr/api/v1/icon/dynamic?server=mc.hypixel.net",
+				endpoints.icon(ServerAddress.parse("mc.hypixel.net:25565")).toString());
+		assertEquals("https://mcapi.tr/api/v1/icon/dynamic?server=play.example.net:25570",
+				endpoints.icon(ServerAddress.parse("play.example.net:25570")).toString());
+	}
+
+	@Test
 	void statusOmitsDefaultPortAndSetsEdition() throws Exception {
 		assertEquals("https://mcapi.tr/api/v1/status/mc.hypixel.net?edition=java",
 				endpoints.status(ServerAddress.parse("mc.hypixel.net:25565"), Edition.JAVA).toString());
