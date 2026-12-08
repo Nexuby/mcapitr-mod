@@ -1,5 +1,12 @@
 # Project description (Modrinth / CurseForge)
 
+The page body used on both sites is [`../media/DESCRIPTION.md`](../media/DESCRIPTION.md) (with the banner and
+feature images). This file keeps the name, summary and metadata, and a plain-text description for places that do
+not show images.
+
+**Categories:** Modrinth *Utility*, *Social*; CurseForge *Utility & QoL*, *Server Utility*.
+**Environment:** client required, server unsupported. **Loader:** Fabric. **Dependency:** Fabric API (required).
+
 **Name:** Live Server Browser - MCAPI.TR
 
 **Summary (one line):** Browse, compare and diagnose Minecraft servers from the multiplayer screen, with live data

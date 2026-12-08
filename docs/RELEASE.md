@@ -24,14 +24,46 @@
 4. Commit, then tag: `git tag v<version>` and push the tag.
 5. The `Release` workflow (`.github/workflows/release.yml`) builds, runs the tests, checks that there is one JAR
    per `fabric/versions/` folder, writes `SHA256SUMS.txt` and creates a **draft** GitHub release with all JARs.
-   Started by hand (`workflow_dispatch`) it only uploads the files as a workflow artifact, without a release. Check the files and publish the draft by hand.
+   Started by hand (`workflow_dispatch`) it makes no GitHub release; it uploads the files as a workflow artifact and,
+   with *dry_run* ticked (the default), only checks the Modrinth and CurseForge setup. Check the files and publish
+   the draft by hand.
 
 ## Modrinth and CurseForge
 
-Nothing is uploaded automatically. Publishing to Modrinth or CurseForge is done by the project owner, by hand,
-with the texts in [`PROJECT_DESCRIPTION.md`](PROJECT_DESCRIPTION.md). If uploads are automated later, the tokens
-go into GitHub environment secrets (for example an environment named `release` with required reviewers), never
-into the repository, and the upload step must only run for a published tag.
+The `publish` job of the `Release` workflow uploads every JAR to both sites with `scripts/publish.py` (Python
+standard library only, no third-party action sees the tokens). Each JAR becomes one version: on Modrinth
+`<version>+<minecraft>` (for example `1.0.0+1.21.6`), on CurseForge one file, both named
+"Live Server Browser <version> for Minecraft <range>", with Fabric, the client side and Fabric API as a required
+dependency. The Minecraft versions come from `publish_game_versions` in `fabric/versions/<minecraft>/gradle.properties`;
+add a version there when a JAR starts supporting it. The changelog is the `CHANGELOG.md` section of the version.
 
-Name on both sites: **Live Server Browser - MCAPI.TR**. Environment: client only. Loader: Fabric. Dependencies:
-Fabric API (required).
+### One-time setup (project owner)
+
+1. Create the projects by hand (the sites need a project before files can be uploaded):
+   - **Modrinth**: name, summary and categories from [`PROJECT_DESCRIPTION.md`](PROJECT_DESCRIPTION.md), body from
+     [`../media/DESCRIPTION.md`](../media/DESCRIPTION.md), icon `media/brand/icon.png`, gallery `media/gallery/*.png`.
+     Client side: required, server side: unsupported. License MIT, source link the GitHub repository.
+   - **CurseForge** (Minecraft > Mods): the same texts and icon. CurseForge reviews new projects before they are
+     public.
+2. GitHub repository > Settings > Environments > **New environment** named `release`. Add yourself under
+   *Required reviewers*, so every upload waits until you approve it.
+3. In that environment add two **secrets** (never put them in the repository or in a chat):
+   - `MODRINTH_TOKEN`: Modrinth > Settings > Personal access tokens, scopes *Read projects*, *Read versions* and
+     *Create versions*.
+   - `CURSEFORGE_TOKEN`: CurseForge > account > API tokens (the upload token, not the Core API key).
+4. Add two **variables** (Settings > Secrets and variables > Actions > Variables): `MODRINTH_PROJECT_ID` (the
+   project id or slug) and `CURSEFORGE_PROJECT_ID` (the number in the project's About box). A site whose variable
+   is empty is skipped.
+5. Check the setup without uploading: Actions > Release > *Run workflow* with *dry_run* ticked. The log lists the
+   project, the token check and every file with its game versions; a Minecraft version a site does not know fails
+   the run.
+
+### Each release
+
+After step 4 of the checklist the tag push builds, drafts the GitHub release and starts `publish`, which waits
+for your approval in the `release` environment. Then publish the GitHub draft by hand.
+
+If an upload fails half way: Modrinth versions that already exist are skipped, so run the workflow again from the
+tag (*Run workflow* > *Use workflow from* > the tag, *dry_run* unticked). CurseForge has no such check; if some
+CurseForge files went up, run it again with *platforms* = `modrinth` and upload the missing CurseForge files by
+hand.
