@@ -398,3 +398,8 @@ recording runs (a stray click started one; it ended when the game was closed and
   bottom footer line on every screen.
 - **Lunar notes:** the first click after Lunar or another window takes focus is sometimes swallowed (a second
   click works). Lunar now offers 26.4, which this mod does not support.
+- **Settings button moved to the top left (2026-12-09):** on every tab page it was in the top right corner, where
+  vanilla toasts appear (a notification covered it) and where Lunar draws its recording bar (a click meant for
+  Settings started a recording). `TabbedScreen` now places it at x = 4. Checked in Lunar 1.21.10 in a small window
+  at GUI scale 4: it does not touch the centred title and opens Settings. The Server Browser button on the vanilla
+  multiplayer screen is still in the top right corner.

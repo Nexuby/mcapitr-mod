@@ -10,7 +10,7 @@ import tr.mcapi.mod.fabric.compat.Ui;
 
 /**
  * A top-level browser page with the tab bar (Overview, Discover, Trending, Favorites, Compare) and a Settings
- * button. Switching tabs replaces the screen; closing any tab returns to the screen the browser was opened from.
+ * button in the top left corner. Switching tabs replaces the screen; closing any tab returns to the screen the browser was opened from.
  */
 public abstract class TabbedScreen extends BrandedScreen {
 	public enum Tab {
@@ -66,10 +66,12 @@ public abstract class TabbedScreen extends BrandedScreen {
 			button.active = other != tab;
 			x += tabWidth + gap;
 		}
+		// Top left: the top right corner is where vanilla toasts appear and where Lunar Client draws its recording
+		// bar, both of which covered this button there (a click on it started a Lunar recording).
 		Component settings = Component.translatable("liveserverbrowser.settings.button");
 		int settingsWidth = font.width(settings) + 12;
 		addRenderableWidget(Button.builder(settings, pressed -> show(new SettingsScreen(context, this)))
-				.bounds(width - settingsWidth - 4, 2, settingsWidth, 16)
+				.bounds(4, 2, settingsWidth, 16)
 				.tooltip(Tooltip.create(Component.translatable("liveserverbrowser.settings.button.tooltip")))
 				.build());
 		initContent();
