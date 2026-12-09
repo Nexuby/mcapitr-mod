@@ -76,7 +76,11 @@ jobs:
         if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
+        # A release made by hand for this tag (as for 1.0.0) is left alone.
         run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME already exists; not touched"; exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" dist/*.jar dist/SHA256SUMS.txt \
             --draft --title "Live Server Browser ${GITHUB_REF_NAME#v}" --notes-file CHANGELOG.md
 

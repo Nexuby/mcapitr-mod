@@ -61,6 +61,12 @@ More in [`media/gallery`](media/gallery). The mod icon is drawn in [`media/brand
 
 The mod runs on the client only and does nothing on servers.
 
+## Download
+
+- Modrinth: https://modrinth.com/mod/live-server-browser
+- CurseForge: https://www.curseforge.com/minecraft/mc-mods/live-server-browser
+- GitHub: [Releases](https://github.com/Nexuby/mcapitr-mod/releases) (with SHA-256 checksums)
+
 ## Installation
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) for your Minecraft version.
