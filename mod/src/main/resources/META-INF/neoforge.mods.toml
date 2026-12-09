@@ -8,7 +8,9 @@ modId="liveserverbrowser"
 version="${version}"
 displayName="Live Server Browser"
 displayURL="https://mcapi.tr"
+# NeoForge before 26.2 reads only logoFile; from 26.2 a mod with logoFile but no iconFile/bannerFile gets a warning screen.
 logoFile="assets/liveserverbrowser/icon.png"
+iconFile="assets/liveserverbrowser/icon.png"
 authors="MCAPI.TR / Nexuby"
 description='''Browse, discover and diagnose Minecraft servers from the multiplayer screen. Live data by MCAPI.TR (https://mcapi.tr), free and without an account.'''
 

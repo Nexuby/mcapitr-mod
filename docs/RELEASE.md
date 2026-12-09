@@ -40,7 +40,8 @@ versions come from `publish_game_versions` in `mod/versions/<minecraft>-<loader>
 add a version there when a JAR starts supporting it. The changelog is the `CHANGELOG.md` section of the version.
 
 1.0.0 (2026-12-09) was uploaded by hand on both sites and its GitHub release was made by hand from the same local
-JARs. Modrinth project `live-server-browser`, CurseForge project id `1862427`. Without `MODRINTH_PROJECT_ID` and
+JARs. 1.1.0 (2026-12-09) got its GitHub release from the workflow; its NeoForge and Forge files were uploaded by hand
+on both sites (the repository had no tokens yet). Modrinth project `live-server-browser`, CurseForge project id `1862427`. Without `MODRINTH_PROJECT_ID` and
 `CURSEFORGE_PROJECT_ID` the `publish` job uploads nothing, and the draft step leaves an existing release alone.
 
 ### One-time setup (project owner)

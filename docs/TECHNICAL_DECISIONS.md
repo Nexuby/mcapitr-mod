@@ -474,8 +474,9 @@ under `mod/` (`fabric/versions/<v>` → `mod/versions/<v>-fabric`).
   "Missing metadata in pack mod:liveserverbrowser" and left the mod out of the resource reload. A Forge-only
   `pack.mcmeta` gets the pack formats of the range from `pack_formats` in the node's properties (read from each
   client JAR's `version.json`). NeoForge and Fabric do not need it.
-- NeoForge warns that `logoFile` is deprecated. The FancyModLoader versions in use (9.0.2–12.0.17) only read
-  `logoFile`, so it stays.
+- `neoforge.mods.toml` has both `logoFile` and `iconFile` (same image). FancyModLoader 9.0.2–12.0.17 reads only
+  `logoFile`; from NeoForge 26.2 a mod with `logoFile` but neither `iconFile` nor `bannerFile` gets a warning screen
+  at start (`LogoFileWarningsHandler`). The 26.3 dev client showed it until `iconFile` was added.
 
 ### Forge development client
 ForgeGradle 7 starts the dev client with each classpath folder as its own mod file, so `mods.toml`, the classes and
@@ -484,12 +485,32 @@ empty), `net.minecraftforge.gradle.merge-source-sets=true` merges client's class
 `build/sourceSets/client`, and the run is `runClientClient` (ForgeGradle makes one run task per source set; plain
 `runClient` uses `main`). Example: `./gradlew -Pmcapi.loaders=forge :mod:26.3-forge:runClientClient`.
 
-### Tested (2026-12-09, Windows, dev clients, logs only)
+### Tested (2026-12-09, Windows, dev clients)
 - `./gradlew build`: all 18 JARs; each holds only its own loader's entrypoint and metadata.
 - NeoForge 26.3 and 1.21.6, Forge 26.3 and 1.21.6 dev clients started to the title screen without errors: the mod
   was found, its resources were part of the reload (`mod:liveserverbrowser` / `mod/liveserverbrowser`), the key
   `key.liveserverbrowser.open` was written to `options.txt`. On Forge 1.21.6 the mixin config was applied and
   `ForgeGuiMixin` was mixed into `Gui` (after the `JAVA_21` fix).
-- **Not tested:** nothing was clicked. The multiplayer button, the screens, the HUD, notifications, joining a server
-  and the disconnect screen button were not tried on NeoForge or Forge (desktop control was not available). The
-  middle versions (1.21.9, 1.21.11, 26.1, 26.2) of NeoForge and Forge were only compiled.
+- Clicked by hand (1600×900 window), in English:
+  - **NeoForge 26.3:** no warning screen; Server Browser button; Overview with live data; server page with the
+    history chart and its tooltip; Settings (HUD tab, HUD turned on); direct connection to a local vanilla 26.3
+    server (offline mode) with the HUD showing address, players, ping and session time; Join on a public server
+    ended on "Invalid session" (the dev client has no account) and the disconnect screen offered
+    "Diagnose (MCAPI.TR)", whose check ran (DNS, SRV, TCP, protocol passed).
+  - **Forge 26.3:** title screen ("3 mods loaded"); Mods list with icon, `1.1.0+26.3` and MIT; Server Browser
+    button; Overview; HUD turned on; HUD in game on a local Forge 26.3 server; disconnect screen button after Join
+    on a public server.
+  - **Forge 1.21.6:** Server Browser button; Overview; server page with chart and tooltip; HUD turned on; HUD in
+    game on a local Forge 1.21.6 server (drawn through `ForgeGuiMixin`).
+- A Forge 26.3 dev client joining a **vanilla** server crashed in `Level.guardEntityTick` with "Cannot get config
+  value before config is loaded" (Forge's own config, which the vanilla server does not send; no mod frame in the
+  stack; Forge throws this only in the development environment). On a Forge server it did not happen.
+- Local servers bound only to 127.0.0.1; the Forge dev servers came from a temporary `runs { register('server') }`
+  block that was removed again.
+- **Not tested:** notifications, adding to the server list, Compare and play history on NeoForge and
+  Forge; NeoForge 1.21.6 beyond the title screen; the middle versions (1.21.9, 1.21.11, 26.1, 26.2) of NeoForge and
+  Forge were only compiled.
+- Seen on NeoForge 26.3 (shared screen code, so probably on every loader), not fixed in 1.1.0: with a 1280×720 window and GUI scale 3 the server page leaves out the
+  history chart (less than 36 px of height); the grey hint text in Settings is hard to read on light backgrounds;
+  after resizing the window while the browser was open, the Server Browser button on the multiplayer screen kept
+  its old x position until the screen was opened again.
