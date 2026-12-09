@@ -1,0 +1,6 @@
+{
+	"pack": {
+		"description": "Live Server Browser resources",
+		${pack_formats}
+	}
+}

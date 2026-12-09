@@ -2,6 +2,18 @@
 
 All notable changes to Live Server Browser are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - unreleased
+
+### Added
+
+- **NeoForge** and **Forge** builds for the same Minecraft versions as Fabric (1.21.6–1.21.11 and 26.1–26.3). Every
+  feature is the same on all three loaders. NeoForge and Forge need no extra library.
+
+### Changed
+
+- JAR names now include the loader: `liveserverbrowser-<loader>-<version>+<minecraft>.jar`.
+- The User-Agent names the loader the mod runs on (`Fabric`, `NeoForge` or `Forge`).
+
 ## [1.0.0] - 2026-12-09
 
 First version, for Minecraft 1.21.6–1.21.11 and 26.1–26.3 with Fabric (one JAR per version range).

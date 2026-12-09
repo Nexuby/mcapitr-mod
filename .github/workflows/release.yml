@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the release JARs (one per Minecraft version range), prepares a DRAFT GitHub release with their SHA-256 and
+# Builds the release JARs (one per Minecraft version range and loader), prepares a DRAFT GitHub release with their SHA-256 and
 # uploads them to Modrinth and CurseForge (job "publish", after approval in the "release" environment).
 # See docs/RELEASE.md.
 on:
@@ -53,11 +53,11 @@ jobs:
         run: ./gradlew build --stacktrace
 
       - name: Collect JARs and checksums
-        # One JAR per Minecraft version range (fabric/versions/<version>).
+        # One JAR per Minecraft version range and loader (mod/versions/<minecraft>-<loader>).
         run: |
           mkdir -p dist
-          cp fabric/versions/*/build/libs/*.jar dist/
-          expected=$(ls -d fabric/versions/*/ | wc -l)
+          cp mod/versions/*/build/libs/*.jar dist/
+          expected=$(ls -d mod/versions/*/ | wc -l)
           actual=$(ls dist/*.jar | wc -l)
           if [ "$expected" != "$actual" ]; then echo "Expected $expected JARs, found $actual"; exit 1; fi
           cd dist

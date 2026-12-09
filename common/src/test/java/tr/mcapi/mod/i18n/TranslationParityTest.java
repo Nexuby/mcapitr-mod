@@ -113,9 +113,9 @@ class TranslationParityTest {
 	}
 
 	@Test
-	void everyKeyLiteralInFabricSourcesExists() throws IOException {
+	void everyKeyLiteralInModSourcesExists() throws IOException {
 		Path sources = langDir().resolve("../../../../../client/java").normalize();
-		assertTrue(Files.isDirectory(sources), "Fabric client sources exist: " + sources);
+		assertTrue(Files.isDirectory(sources), "mod client sources exist: " + sources);
 		Map<String, String> en = load("en_us");
 		Set<String> missing = new TreeSet<>();
 		int found = 0;

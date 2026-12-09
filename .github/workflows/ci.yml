@@ -41,10 +41,10 @@ jobs:
         run: ./gradlew build --stacktrace
 
       - name: Collect mod JARs
-        # One JAR per Minecraft version range (fabric/versions/<version>).
+        # One JAR per Minecraft version range and loader (mod/versions/<minecraft>-<loader>).
         run: |
           mkdir -p dist
-          cp fabric/versions/*/build/libs/*.jar dist/
+          cp mod/versions/*/build/libs/*.jar dist/
           ls -l dist
 
       - name: Upload mod JARs
@@ -63,17 +63,28 @@ jobs:
 
   patch-versions:
     # A JAR covers a range (for example 26.1–26.1.2) but is built against its lowest version. This job compiles the
-    # same source against the other versions in each range, so an API change inside a range fails CI.
+    # same source against the other versions in each range (with that version's Fabric API, NeoForge or Forge), so an
+    # API change inside a range fails CI.
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { node: '1.21.6', minecraft: '1.21.7', fabric_api: '0.129.0+1.21.7' }
-          - { node: '1.21.6', minecraft: '1.21.8', fabric_api: '0.136.1+1.21.8' }
-          - { node: '1.21.9', minecraft: '1.21.10', fabric_api: '0.138.4+1.21.10' }
-          - { node: '26.1', minecraft: '26.1.1', fabric_api: '0.145.4+26.1.1' }
-          - { node: '26.1', minecraft: '26.1.2', fabric_api: '0.155.4+26.1.2' }
+          - { node: '1.21.6-fabric', minecraft: '1.21.7', property: patch_fabric_api, value: '0.129.0+1.21.7' }
+          - { node: '1.21.6-fabric', minecraft: '1.21.8', property: patch_fabric_api, value: '0.136.1+1.21.8' }
+          - { node: '1.21.9-fabric', minecraft: '1.21.10', property: patch_fabric_api, value: '0.138.4+1.21.10' }
+          - { node: '26.1-fabric', minecraft: '26.1.1', property: patch_fabric_api, value: '0.145.4+26.1.1' }
+          - { node: '26.1-fabric', minecraft: '26.1.2', property: patch_fabric_api, value: '0.155.4+26.1.2' }
+          - { node: '1.21.6-neoforge', minecraft: '1.21.7', property: patch_neoforge, value: '21.7.25-beta' }
+          - { node: '1.21.6-neoforge', minecraft: '1.21.8', property: patch_neoforge, value: '21.8.57' }
+          - { node: '1.21.9-neoforge', minecraft: '1.21.10', property: patch_neoforge, value: '21.10.64' }
+          - { node: '26.1-neoforge', minecraft: '26.1.1', property: patch_neoforge, value: '26.1.1.15-beta' }
+          - { node: '26.1-neoforge', minecraft: '26.1.2', property: patch_neoforge, value: '26.1.2.130' }
+          - { node: '1.21.6-forge', minecraft: '1.21.7', property: patch_forge, value: '1.21.7-57.0.0' }
+          - { node: '1.21.6-forge', minecraft: '1.21.8', property: patch_forge, value: '1.21.8-58.1.26' }
+          - { node: '1.21.9-forge', minecraft: '1.21.10', property: patch_forge, value: '1.21.10-60.1.18' }
+          - { node: '26.1-forge', minecraft: '26.1.1', property: patch_forge, value: '26.1.1-63.0.2' }
+          - { node: '26.1-forge', minecraft: '26.1.2', property: patch_forge, value: '26.1.2-64.1.6' }
     steps:
       - name: Check out (SHA-256 repository)
         env:
@@ -94,8 +105,10 @@ jobs:
       - name: Set up Gradle (with cache)
         uses: gradle/actions/setup-gradle@v5
 
-      - name: Compile against Minecraft ${{ matrix.minecraft }}
+      - name: Compile ${{ matrix.node }} against Minecraft ${{ matrix.minecraft }}
+        # Only the node's loader is configured (-Pmcapi.loaders), so the other loaders' tools are not set up.
         run: >-
-          ./gradlew :fabric:${{ matrix.node }}:compileClientJava --stacktrace
+          ./gradlew :mod:${{ matrix.node }}:compileClientJava --stacktrace
+          -Pmcapi.loaders=${{ endsWith(matrix.node, '-neoforge') && 'neoforge' || endsWith(matrix.node, '-forge') && 'forge' || 'fabric' }}
           -Ppatch_node=${{ matrix.node }} -Ppatch_minecraft=${{ matrix.minecraft }}
-          -Ppatch_fabric_api=${{ matrix.fabric_api }}
+          -P${{ matrix.property }}=${{ matrix.value }}

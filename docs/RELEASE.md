@@ -6,9 +6,10 @@
    version with today's date.
 2. Run `./gradlew build` locally (JDK 25). All tests must pass. The last CI run on `main` must be green, including
    the `patch-versions` jobs, which compile each JAR against the other Minecraft versions in its range.
-3. Try every JAR (`fabric/versions/<minecraft>/build/libs/`) in a normal install of its Minecraft version +
-   Fabric Loader + Fabric API, at least: open the browser, a server page, a chart, diagnostics, compare, settings,
-   and joining a server you are allowed to join. There are six:
+3. Try every JAR (`mod/versions/<minecraft>-<loader>/build/libs/`) in a normal install of its Minecraft version and
+   loader (Fabric Loader + Fabric API, NeoForge, or Forge), at least: open the browser, a server page, a chart,
+   diagnostics, compare, settings, and joining a server you are allowed to join. There are 18: the six ranges below,
+   each for Fabric, NeoForge and Forge.
 
    | JAR | Minecraft | Java |
    |---|---|---|
@@ -23,7 +24,7 @@
    of them too when there is time.
 4. Commit, then tag: `git tag v<version>` and push the tag.
 5. The `Release` workflow (`.github/workflows/release.yml`) builds, runs the tests, checks that there is one JAR
-   per `fabric/versions/` folder, writes `SHA256SUMS.txt` and creates a **draft** GitHub release with all JARs.
+   per `mod/versions/` folder, writes `SHA256SUMS.txt` and creates a **draft** GitHub release with all JARs.
    Started by hand (`workflow_dispatch`) it makes no GitHub release; it uploads the files as a workflow artifact and,
    with *dry_run* ticked (the default), only checks the Modrinth and CurseForge setup. Check the files and publish
    the draft by hand.
@@ -32,9 +33,10 @@
 
 The `publish` job of the `Release` workflow uploads every JAR to both sites with `scripts/publish.py` (Python
 standard library only, no third-party action sees the tokens). Each JAR becomes one version: on Modrinth
-`<version>+<minecraft>` (for example `1.0.0+1.21.6`), on CurseForge one file, both named
-"Live Server Browser <version> for Minecraft <range>", with Fabric, the client side and Fabric API as a required
-dependency. The Minecraft versions come from `publish_game_versions` in `fabric/versions/<minecraft>/gradle.properties`;
+`<version>+<minecraft>-<loader>` (for example `1.1.0+1.21.6-neoforge`; 1.0.0 was Fabric only and used
+`1.0.0+1.21.6`), on CurseForge one file, both named "Live Server Browser <version> for Minecraft <range> (<Loader>)",
+with the loader and the client side; Fabric builds also get Fabric API as a required dependency. The Minecraft
+versions come from `publish_game_versions` in `mod/versions/<minecraft>-<loader>/gradle.properties`;
 add a version there when a JAR starts supporting it. The changelog is the `CHANGELOG.md` section of the version.
 
 1.0.0 (2026-12-09) was uploaded by hand on both sites and its GitHub release was made by hand from the same local

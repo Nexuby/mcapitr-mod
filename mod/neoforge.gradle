@@ -1,0 +1,45 @@
+// NeoForge nodes (ModDevGradle). Per-node values: minecraft_version, neoforge_version, minecraft_range, loader_range,
+// java_version.
+apply plugin: 'net.neoforged.moddev'
+
+// CI compiles one node against a later release in its range: -Ppatch_node=1.21.6-neoforge -Ppatch_neoforge=21.8.57
+def patched = providers.gradleProperty('patch_node').getOrNull() == sc.current.project
+def neoforgeVersion = patched ? providers.gradleProperty('patch_neoforge').get() : project.neoforge_version
+
+// The same split as Fabric's: main holds the resources, client the code (all of this mod is client code).
+sourceSets {
+	client {
+		compileClasspath += sourceSets.main.output
+		runtimeClasspath += sourceSets.main.output
+	}
+}
+
+neoForge {
+	version = neoforgeVersion
+
+	mods {
+		"liveserverbrowser" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+			sourceSet project(':common').sourceSets.main
+		}
+	}
+
+	runs {
+		client {
+			client()
+			sourceSet = sourceSets.client
+		}
+	}
+}
+
+neoForge.addModdingDependenciesTo(sourceSets.client)
+
+dependencies {
+	implementation project(':common')
+	clientImplementation project(':common')
+}
+
+tasks.named('jar', Jar) {
+	from sourceSets.client.output
+}

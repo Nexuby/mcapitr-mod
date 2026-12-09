@@ -421,3 +421,75 @@ recording runs (a stray click started one; it ended when the game was closed and
     image limit is 5000 per minute.
   - `IconTextures` keeps up to 128 textures (was 32): a list at GUI scale 1 shows about 40 rows, and with 32 the
     LRU would have re-uploaded textures every frame.
+
+## 8. NeoForge and Forge (2026-12-09)
+
+The owner asked for NeoForge and Forge builds next to Fabric. Paths in §6 and §7 that start with `fabric/` are now
+under `mod/` (`fabric/versions/<v>` → `mod/versions/<v>-fabric`).
+
+### Layout
+- One Stonecutter tree `mod` with 18 nodes: `<mc>-<loader>` for the six Minecraft ranges × `fabric`, `neoforge`,
+  `forge`. `vcsVersion` is `26.3-fabric`; Fabric is always configured, also with `-Pmcapi.loaders=forge`.
+  `sc.constants` makes `fabric`, `neoforge` and `forge` usable in conditions (`//? if >=1.21.9 && neoforge {`).
+- `mod/build.gradle` is shared and applies `mod/<loader>.gradle`: Loom 1.19.7, ModDevGradle 2.0.150,
+  ForgeGradle 7.0.41. Every build leaves out the other loaders' entrypoints and metadata (`loaderFiles`).
+- Per-node values are in `mod/versions/<mc>-<loader>/gradle.properties`:
+
+| Minecraft range | NeoForge | Forge |
+|---|---|---|
+| 1.21.6–1.21.8 | 21.6.20-beta | 1.21.6-56.0.9 |
+| 1.21.9–1.21.10 | 21.9.16-beta | 1.21.9-59.0.5 |
+| 1.21.11 | 21.11.48 | 1.21.11-61.2.5 |
+| 26.1.x | 26.1.0.19-beta | 26.1-62.0.9 |
+| 26.2 | 26.2.0.95 | 26.2-65.1.7 |
+| 26.3 | 26.3.0.119 | 26.3-66.1.11 |
+
+  Each is the oldest build of that range the JAR is compiled against, so newer loader builds of the range are
+  allowed (`loader_range`). CI also compiles against the newest NeoForge and Forge of every other version in a
+  range (`patch-versions` in `ci.yml`).
+- `ClientCore` holds everything that does not depend on the loader; `FabricClientMod`, `NeoForgeClientMod` and
+  `ForgeClientMod` only connect it to the loader's events. The User-Agent names the loader
+  (`LiveServerBrowser/<version> (MCAPI.TR; NeoForge; Minecraft/<mc>)`).
+- JAR names carry the loader: `liveserverbrowser-<loader>-<version>+<mc>.jar` (1.0.0 had no loader in the name).
+
+### API differences (read from each loader's sources, 2026-12-09)
+
+| Need | NeoForge | Forge 1.21.6 | Forge 1.21.9+ | Forge 26.1+ |
+|---|---|---|---|---|
+| Key mapping | `RegisterKeyMappingsEvent` on the mod bus; from 1.21.9 also `registerCategory` | `RegisterKeyMappingsEvent.getBus(modBusGroup)` | `RegisterKeyMappingsEvent.BUS` | same |
+| HUD | `RegisterGuiLayersEvent.registerAboveAll` | none: mixin `ForgeGuiMixin` on `Gui.render` (TAIL) | `AddGuiOverlayLayersEvent` | same (`ForgeLayer.extract`) |
+| Screen button | `ScreenEvent.Init.Post` | `ScreenEvent.Init.Post.BUS` | same | same |
+| Mod version | `ModList.get()` | `ModList.get()` | `ModList.get()` | static `ModList.getModContainerById` |
+
+- NeoForge deprecates `KeyMapping.Category.register` (it registers the category itself), so on NeoForge
+  `Compat.KEY_CATEGORY` is a plain `new KeyMapping.Category(id)`.
+- The button is moved to the front of `screen.children()` (`ClientCore.moveFirst`) so it gets the click before the
+  vanilla server list, as on Fabric.
+- Mixins: NeoForge ships Fabric's sponge-mixin; Forge ships SpongePowered Mixin 0.8.7, whose highest
+  `compatibilityLevel` is `JAVA_21`. The Forge 1.21.x builds say `JAVA_21`; the Java 25 Forge builds leave the level
+  out, as Forge's own example does. Without the level, Mixin 0.8.7 refused the Java 21 `ForgeGuiMixin` class
+  (class version 65 > JAVA_16's 60) in the Forge 1.21.6 dev client. Forge reads the mixin config from the JAR
+  manifest (`MixinConfigs`).
+- Forge loads no mod assets (language files, textures) without `pack.mcmeta`; the 26.3 dev client logged
+  "Missing metadata in pack mod:liveserverbrowser" and left the mod out of the resource reload. A Forge-only
+  `pack.mcmeta` gets the pack formats of the range from `pack_formats` in the node's properties (read from each
+  client JAR's `version.json`). NeoForge and Fabric do not need it.
+- NeoForge warns that `logoFile` is deprecated. The FancyModLoader versions in use (9.0.2–12.0.17) only read
+  `logoFile`, so it stays.
+
+### Forge development client
+ForgeGradle 7 starts the dev client with each classpath folder as its own mod file, so `mods.toml`, the classes and
+the assets must be in one folder. On Forge the `main` resources are built into the `client` source set (main stays
+empty), `net.minecraftforge.gradle.merge-source-sets=true` merges client's classes and resources into
+`build/sourceSets/client`, and the run is `runClientClient` (ForgeGradle makes one run task per source set; plain
+`runClient` uses `main`). Example: `./gradlew -Pmcapi.loaders=forge :mod:26.3-forge:runClientClient`.
+
+### Tested (2026-12-09, Windows, dev clients, logs only)
+- `./gradlew build`: all 18 JARs; each holds only its own loader's entrypoint and metadata.
+- NeoForge 26.3 and 1.21.6, Forge 26.3 and 1.21.6 dev clients started to the title screen without errors: the mod
+  was found, its resources were part of the reload (`mod:liveserverbrowser` / `mod/liveserverbrowser`), the key
+  `key.liveserverbrowser.open` was written to `options.txt`. On Forge 1.21.6 the mixin config was applied and
+  `ForgeGuiMixin` was mixed into `Gui` (after the `JAVA_21` fix).
+- **Not tested:** nothing was clicked. The multiplayer button, the screens, the HUD, notifications, joining a server
+  and the disconnect screen button were not tried on NeoForge or Forge (desktop control was not available). The
+  middle versions (1.21.9, 1.21.11, 26.1, 26.2) of NeoForge and Forge were only compiled.

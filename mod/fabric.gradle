@@ -1,0 +1,35 @@
+// Fabric nodes. Per-node values: minecraft_version, fabric_api_version, java_version, minecraft_dependency.
+def obfuscated = sc.current.parsed.matches('<26')
+apply plugin: obfuscated ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+// CI compiles one node against a later release in its range: -Ppatch_node=1.21.9-fabric -Ppatch_minecraft=1.21.10
+// -Ppatch_fabric_api=…  (a plain -Pminecraft_version would change every node, including the obfuscated ones).
+def patched = providers.gradleProperty('patch_node').getOrNull() == sc.current.project
+def minecraftVersion = patched ? providers.gradleProperty('patch_minecraft').get() : project.minecraft_version
+def fabricApiVersion = patched ? providers.gradleProperty('patch_fabric_api').get() : project.fabric_api_version
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"liveserverbrowser" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
+	if (obfuscated) {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+	} else {
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+	}
+
+	implementation project(':common')
+	clientImplementation project(':common')
+}

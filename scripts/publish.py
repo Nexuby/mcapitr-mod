@@ -2,7 +2,7 @@
 """Uploads the release JARs to Modrinth and CurseForge. Run by .github/workflows/release.yml (job "publish").
 
 Environment:
-  DIST                    folder with liveserverbrowser-<version>+<minecraft>.jar files (default: dist)
+  DIST                    folder with liveserverbrowser-<loader>-<version>+<minecraft>.jar files (default: dist)
   DRY_RUN                 "true": check projects, tokens and game versions, upload nothing
   PLATFORMS               "both" (default), "modrinth" or "curseforge"
   MODRINTH_PROJECT_ID     Modrinth project id or slug; Modrinth is skipped when empty
@@ -11,7 +11,8 @@ Environment:
   CURSEFORGE_TOKEN        CurseForge upload API token
   MODRINTH_API, CURSEFORGE_API  only for tests (a local mock server)
 
-One upload per folder in fabric/versions/; its Minecraft versions come from the publish_game_versions property.
+One upload per folder in mod/versions/ (named <minecraft>-<loader>); its Minecraft versions come from the
+publish_game_versions property.
 Modrinth versions that already exist are skipped, so a failed run can be repeated. CurseForge offers no such
 check: repeat a run for CurseForge only if none of its files went up (PLATFORMS=modrinth runs Modrinth alone).
 Standard library only, so it runs on any runner and can be tested locally.
@@ -27,6 +28,12 @@ from pathlib import Path
 
 UA = "Nexuby/mcapitr-mod release script (https://github.com/Nexuby/mcapitr-mod)"
 FABRIC_API_MODRINTH_ID = "P7dR8mSH"
+# loader (node name suffix) -> name on Modrinth, name on CurseForge, required Fabric API?
+LOADERS = {
+    "fabric": ("fabric", "Fabric", True),
+    "neoforge": ("neoforge", "NeoForge", False),
+    "forge": ("forge", "Forge", False),
+}
 
 
 def prop(path, key):
@@ -126,19 +133,22 @@ def main():
         return None
 
     failed = False
-    for folder in sorted(Path("fabric/versions").iterdir()):
+    for folder in sorted(Path("mod/versions").iterdir()):
         if not folder.is_dir():
             continue
-        mc = folder.name
+        mc, _, loader = folder.name.rpartition("-")
+        if loader not in LOADERS:
+            sys.exit(f"{folder}: unknown loader '{loader}'")
+        modrinth_loader, loader_name, needs_fabric_api = LOADERS[loader]
         props = folder / "gradle.properties"
         game_versions = [v for v in prop(props, "publish_game_versions").split(",") if v]
         java = prop(props, "java_version")
         if not game_versions:
             sys.exit(f"{props}: publish_game_versions missing")
-        jar = dist / f"liveserverbrowser-{version}+{mc}.jar"
+        jar = dist / f"liveserverbrowser-{loader}-{version}+{mc}.jar"
         span = game_versions[0] if len(game_versions) == 1 else f"{game_versions[0]}–{game_versions[-1]}"
-        name = f"Live Server Browser {version} for Minecraft {span}"
-        print(f"== {mc}: {name} {game_versions}, Java {java}")
+        name = f"Live Server Browser {version} for Minecraft {span} ({loader_name})"
+        print(f"== {folder.name}: {name} {game_versions}, Java {java}")
         if not jar.is_file():
             if dry_run:
                 print(f"   (no JAR in {dist}, dry run)")
@@ -150,7 +160,7 @@ def main():
                 if v not in known_versions:
                     print(f"   Modrinth does not know Minecraft {v}", file=sys.stderr)
                     failed = True
-            number = f"{version}+{mc}"
+            number = f"{version}+{mc}-{loader}"
             if number in existing:
                 print(f"   Modrinth: {number} already exists, skipped")
             elif dry_run:
@@ -158,8 +168,10 @@ def main():
             else:
                 data = {
                     "name": name, "version_number": number, "changelog": changelog, "game_versions": game_versions,
-                    "version_type": "release", "loaders": ["fabric"], "featured": False, "project_id": modrinth_id,
-                    "dependencies": [{"project_id": FABRIC_API_MODRINTH_ID, "dependency_type": "required"}],
+                    "version_type": "release", "loaders": [modrinth_loader], "featured": False,
+                    "project_id": modrinth_id,
+                    "dependencies": ([{"project_id": FABRIC_API_MODRINTH_ID, "dependency_type": "required"}]
+                                     if needs_fabric_api else []),
                     "file_parts": ["file"], "primary_file": "file",
                 }
                 body, ctype = multipart({"data": json.dumps(data)}, "file", jar)
@@ -175,7 +187,7 @@ def main():
                     failed = True
                 else:
                     ids.append(found)
-            for pattern, extra in ((r"^modloader$", "Fabric"), (r"^environment$", "Client"), (r"^java$", f"Java {java}")):
+            for pattern, extra in ((r"^modloader$", loader_name), (r"^environment$", "Client"), (r"^java$", f"Java {java}")):
                 found = cf_id(pattern, extra)
                 if found is None:
                     print(f"   CurseForge: no game version '{extra}', left out")
@@ -186,8 +198,10 @@ def main():
             elif not failed:
                 meta = {
                     "displayName": name, "changelog": changelog, "changelogType": "markdown", "releaseType": "release",
-                    "gameVersions": ids, "relations": {"projects": [{"slug": "fabric-api", "type": "requiredDependency"}]},
+                    "gameVersions": ids,
                 }
+                if needs_fabric_api:
+                    meta["relations"] = {"projects": [{"slug": "fabric-api", "type": "requiredDependency"}]}
                 body, ctype = multipart({"metadata": json.dumps(meta)}, "file", jar)
                 result = request("POST", f"{curseforge_api}/projects/{curseforge_id}/upload-file", cf_auth, body, ctype)
                 print(f"   CurseForge: uploaded file {result['id']}")

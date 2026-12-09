@@ -21,11 +21,11 @@ Available in **English, Turkish, German and Spanish**.
 | | |
 |---|---|
 | Minecraft | 1.21.6 – 1.21.11, 26.1 – 26.3 (Java Edition) |
-| Loader | Fabric Loader 0.20.1+ with [Fabric API](https://modrinth.com/mod/fabric-api) |
+| Loader | Fabric Loader 0.20.1+ with [Fabric API](https://modrinth.com/mod/fabric-api), NeoForge or Forge |
 | Side | Client only |
 | Also tested with | Lunar Client (Fabric) |
 
-Each file covers one Minecraft version range; pick the one that matches your game.
+Each file covers one Minecraft version range and one loader; pick the one that matches your game.
 
 ## What the numbers mean
 

@@ -8,7 +8,8 @@ Modrinth also needs the "Contains AI-generated content" disclosure (code, assets
 not show images.
 
 **Categories:** Modrinth *Utility*, *Social*; CurseForge *Utility & QoL*, *Server Utility*.
-**Environment:** client required, server unsupported. **Loader:** Fabric. **Dependency:** Fabric API (required).
+**Environment:** client required, server unsupported. **Loaders:** Fabric, NeoForge, Forge (from 1.1.0; 1.0.0 is Fabric only).
+**Dependency:** Fabric API (required, Fabric only).
 
 **Name:** Live Server Browser (no suffix on the platforms; see TECHNICAL_DECISIONS.md §6)
 
@@ -51,7 +52,7 @@ uptime guarantee.
 
 ### Requirements
 
-Minecraft 1.21.6–1.21.11 and 26.1–26.3 (one file per version range), Fabric Loader 0.20.1 or newer, Fabric API, Java 21 (1.21.x) or 25 (26.x). Client side
+Minecraft 1.21.6–1.21.11 and 26.1–26.3 (one file per version range and loader). Fabric (Loader 0.20.1 or newer and Fabric API), NeoForge or Forge. Java 21 (1.21.x) or 25 (26.x). Client side
 only.
 
 ### Links

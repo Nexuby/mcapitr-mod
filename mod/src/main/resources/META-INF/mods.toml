@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+issueTrackerURL="https://github.com/Nexuby/mcapitr-mod/issues"
+clientSideOnly=true
+
+[[mods]]
+modId="liveserverbrowser"
+version="${version}"
+displayName="Live Server Browser"
+displayURL="https://mcapi.tr"
+logoFile="assets/liveserverbrowser/icon.png"
+authors="MCAPI.TR / Nexuby"
+displayTest="IGNORE_ALL_VERSION"
+description='''Browse, discover and diagnose Minecraft servers from the multiplayer screen. Live data by MCAPI.TR (https://mcapi.tr), free and without an account.'''
+
+[[dependencies.liveserverbrowser]]
+modId="forge"
+mandatory=true
+versionRange="${loader_range}"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.liveserverbrowser]]
+modId="minecraft"
+mandatory=true
+versionRange="${minecraft_range}"
+ordering="NONE"
+side="CLIENT"

@@ -1,0 +1,80 @@
+// Runs once per node listed in settings.gradle (Stonecutter). Node names are <minecraft>-<loader>; per-node values
+// come from versions/<node>/gradle.properties. This file holds what every loader shares; <loader>.gradle applies the
+// loader's Gradle plugin and adds its dependencies.
+def loader = sc.current.project.substring(sc.current.project.lastIndexOf('-') + 1)
+ext.loader = loader
+def javaRelease = Integer.parseInt(project.java_version)
+
+// "//? if fabric {" and so on in the source.
+sc.constants.match(loader, 'fabric', 'neoforge', 'forge')
+
+// Minecraft 1.21.10 and earlier call net.minecraft.resources.Identifier "ResourceLocation" (same package and methods).
+// The source uses the new name; older builds get the old one.
+sc.replacements.string(sc.current.parsed.matches('>=1.21.11')) {
+	replace('ResourceLocation', 'Identifier')
+}
+
+// Files that belong to one loader only (its entrypoint and metadata files); the other loaders' builds leave them out.
+def loaderFiles = [
+		fabric  : ['**/bootstrap/Fabric*', 'fabric.mod.json'],
+		neoforge: ['**/bootstrap/NeoForge*', 'META-INF/neoforge.mods.toml'],
+		forge   : ['**/bootstrap/Forge*', 'META-INF/mods.toml', 'pack.mcmeta'],
+]
+def foreignFiles = loaderFiles.findAll { it.key != loader }.values().flatten()
+// Forge before 1.21.9 has no HUD layer event; there a mixin on Gui draws the HUD (ForgeGuiMixin). Every other build
+// leaves it out.
+def forgeHudMixin = loader == 'forge' && sc.current.parsed.matches('<1.21.9')
+if (!forgeHudMixin) {
+	foreignFiles += '**/mixin/ForgeGuiMixin*'
+}
+
+version = "${project.mod_version}+${sc.current.version}"
+
+apply from: rootProject.file("mod/${loader}.gradle")
+
+base {
+	archivesName = "${project.archives_base_name}-${loader}"
+}
+
+sourceSets.configureEach {
+	java.exclude(foreignFiles)
+	resources.exclude(foreignFiles)
+}
+
+java {
+	sourceCompatibility = JavaVersion.toVersion(javaRelease)
+	targetCompatibility = JavaVersion.toVersion(javaRelease)
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = javaRelease
+}
+
+// The loader's metadata file and the mixin config get the per-node values.
+tasks.withType(ProcessResources).configureEach {
+	def props = [
+			version             : project.version,
+			minecraft_dependency: project.findProperty('minecraft_dependency') ?: '',
+			minecraft_range     : project.findProperty('minecraft_range') ?: '',
+			loader_range        : project.findProperty('loader_range') ?: '',
+			pack_formats        : project.findProperty('pack_formats') ?: '',
+			java_version        : javaRelease,
+			// Forge ships SpongePowered Mixin 0.8.7, whose highest level is JAVA_21. The Java 25 Forge builds leave the
+			// level out, as Forge's own example does (Mixin then only logs the class version).
+			mixin_compatibility : loader == 'forge' && javaRelease > 21 ? '' : "\n\t\"compatibilityLevel\": \"JAVA_${javaRelease}\",",
+			extra_mixins        : forgeHudMixin ? ',\n\t\t"ForgeGuiMixin"' : '',
+	]
+	inputs.properties props
+
+	filesMatching(['fabric.mod.json', '*.mixins.json', 'META-INF/*.toml', 'pack.mcmeta']) {
+		expand props
+	}
+}
+
+tasks.named('jar', Jar) {
+	// The platform-independent module is packaged inside the mod jar.
+	from project(':common').sourceSets.main.output
+	from(rootProject.file('LICENSE')) {
+		rename { "LICENSE_${project.archives_base_name}" }
+	}
+}

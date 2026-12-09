@@ -8,6 +8,14 @@ pluginManagement {
 			name = 'KikuGie'
 			url = 'https://maven.kikugie.dev/releases'
 		}
+		maven {
+			name = 'NeoForged'
+			url = 'https://maven.neoforged.net/releases'
+		}
+		maven {
+			name = 'MinecraftForge'
+			url = 'https://maven.minecraftforge.net/'
+		}
 		mavenCentral()
 		gradlePluginPortal()
 	}
@@ -15,6 +23,9 @@ pluginManagement {
 
 plugins {
 	id 'dev.kikugie.stonecutter' version '0.10.1'
+	// NeoForge's tools for 1.21.x run on Java 21; Gradle downloads that JDK when it is not installed (Forge's MDK
+	// does the same). Compiling still uses the JDK Gradle runs on, with --release 21 or 25.
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
 rootProject.name = 'mcapi-mod'
@@ -24,17 +35,25 @@ include 'common'
 // -Pmcapi.commonOnly=true builds and tests only the platform-independent module.
 // Used when Fabric Loom and Minecraft artifacts are not available (for example offline).
 def commonOnly = providers.gradleProperty('mcapi.commonOnly').getOrElse('false') == 'true'
+// -Pmcapi.loaders=fabric,neoforge limits the loaders that are configured (all three by default). Fabric is always
+// configured: its 26.3 node is the one the checked-in source belongs to (vcsVersion), and it configures quickly.
+def loaders = (['fabric'] + providers.gradleProperty('mcapi.loaders').getOrElse('fabric,neoforge,forge').split(',')*.trim()).unique()
+def minecraftVersions = ['1.21.6', '1.21.9', '1.21.11', '26.1', '26.2', '26.3']
 if (!commonOnly) {
-	include 'fabric'
-	// One Fabric build per Minecraft API range, from one source tree (docs/TECHNICAL_DECISIONS.md §7).
-	// The source in fabric/src is kept in the state of vcsVersion; versions/<v>/gradle.properties hold per-version
-	// dependencies.
+	include 'mod'
+	// One build per Minecraft API range and loader, from one source tree (docs/TECHNICAL_DECISIONS.md §7 and §8).
+	// Node names are <minecraft>-<loader>, for example 1.21.6-neoforge. The source in mod/src is kept in the state of
+	// vcsVersion; mod/versions/<node>/gradle.properties hold per-node dependencies.
 	stonecutter {
 		kotlinController = false
 		centralScript = 'build.gradle'
-		create('fabric') {
-			versions '1.21.6', '1.21.9', '1.21.11', '26.1', '26.2', '26.3'
-			vcsVersion = '26.3'
+		create('mod') {
+			for (minecraft in minecraftVersions) {
+				for (loader in loaders) {
+					version("${minecraft}-${loader}", minecraft)
+				}
+			}
+			vcsVersion = '26.3-fabric'
 		}
 	}
 }

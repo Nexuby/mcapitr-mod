@@ -2,7 +2,7 @@
 
 ![Live Server Browser](media/brand/banner.png)
 
-A Fabric client mod that adds a server browser to Minecraft's multiplayer screen. Find servers, see their
+A client mod for Fabric, NeoForge and Forge that adds a server browser to Minecraft's multiplayer screen. Find servers, see their
 live status and player history, and check why a server does not connect, without leaving the game.
 
 Live data comes from [MCAPI.TR](https://mcapi.tr), a free Minecraft server status API. No account and no API
@@ -55,8 +55,7 @@ More in [`media/gallery`](media/gallery). The mod icon is drawn in [`media/brand
 | | Version |
 |---|---|
 | Minecraft | 1.21.6, 1.21.7, 1.21.8, 1.21.9, 1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2, 26.3 (Java Edition) |
-| Fabric Loader | 0.20.1 or newer |
-| Fabric API | required |
+| Loader | Fabric Loader 0.20.1 or newer with Fabric API, NeoForge, or Forge |
 | Java | 21 for 1.21.x, 25 for 26.x (the version Minecraft itself needs) |
 
 The mod runs on the client only and does nothing on servers.
@@ -69,11 +68,13 @@ The mod runs on the client only and does nothing on servers.
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/) for your Minecraft version.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) and the matching mod JAR into your `mods` folder. Each
-   JAR is for one Minecraft version range and says so in its name: `liveserverbrowser-<version>+1.21.6.jar` is for
-   1.21.6–1.21.8, `+1.21.9` for 1.21.9–1.21.10, `+1.21.11` for 1.21.11, `+26.1` for 26.1–26.1.2, `+26.2` for
-   26.2, `+26.3` for 26.3.
+1. Install [Fabric Loader](https://fabricmc.net/use/), [NeoForge](https://neoforged.net/) or
+   [Forge](https://files.minecraftforge.net/) for your Minecraft version.
+2. Put the matching mod JAR into your `mods` folder; on Fabric also [Fabric API](https://modrinth.com/mod/fabric-api).
+   Each JAR is for one loader and one Minecraft version range and says so in its name:
+   `liveserverbrowser-neoforge-<version>+1.21.6.jar` is the NeoForge build for 1.21.6–1.21.8. The ranges:
+   `+1.21.6` for 1.21.6–1.21.8, `+1.21.9` for 1.21.9–1.21.10, `+1.21.11` for 1.21.11, `+26.1` for 26.1–26.1.2,
+   `+26.2` for 26.2, `+26.3` for 26.3. (1.0.0 was Fabric only and its JARs have no loader in the name.)
 3. Start the game and open **Multiplayer**.
 
 ## Privacy
@@ -99,19 +100,26 @@ Requires JDK 25 (the 1.21.x JARs are still compiled for Java 21).
 ./gradlew build
 ```
 
-One JAR per Minecraft version range is written to `fabric/versions/<minecraft>/build/libs/`. To start a
-development client for one version:
+One JAR per Minecraft version range and loader is written to `mod/versions/<minecraft>-<loader>/build/libs/`. To
+start a development client for one of them:
 
 ```sh
-./gradlew :fabric:26.3:runClient
+./gradlew :mod:26.3-fabric:runClient
+./gradlew :mod:26.3-neoforge:runClient
+./gradlew :mod:26.3-forge:runClientClient   # Forge: one run task per source set; the mod is in client
 ```
 
-The Fabric code is shared by all versions with [Stonecutter](https://stonecutter.kikugie.dev/): lines that differ
-between Minecraft versions are wrapped in `//? if >=26.2 {` comments, and each version's build uncomments its own
-branch. Up to 1.21.10 `Identifier` is called `ResourceLocation`; `fabric/build.gradle` swaps that name. The
-checked-in source is in the 26.3 state. To edit another version in an IDE, run the Gradle task
-`Set active project to <version>` and run `Reset active project` before committing. Version-specific calls are kept
-in `fabric/src/client/java/tr/mcapi/mod/fabric/compat/` and `screen/BrandedScreen.java`.
+`-Pmcapi.loaders=fabric` (or `neoforge`, `forge`, comma-separated) configures only those loaders, which is much
+faster: ForgeGradle prepares every Forge version while Gradle configures the build.
+
+One source tree serves every version and loader with [Stonecutter](https://stonecutter.kikugie.dev/): lines that
+differ are wrapped in comments such as `//? if >=26.2 {` or `//? if neoforge {`, and each build uncomments its own
+branch. Up to 1.21.10 `Identifier` is called `ResourceLocation`; `mod/build.gradle` swaps that name. The checked-in
+source is in the 26.3 Fabric state. To edit another node in an IDE, run the Gradle task
+`Set active project to <node>` and run `Reset active project` before committing. Version-specific calls are kept in
+`mod/src/client/java/tr/mcapi/mod/client/compat/` and `screen/BrandedScreen.java`; loader-specific code only in
+`bootstrap/` (`FabricClientMod`, `NeoForgeClientMod`, `ForgeClientMod`, each built only for its loader) and the
+loader's metadata file. `ClientCore` holds everything the three entrypoints share.
 
 To build and test only the platform-independent module (no Minecraft download):
 
@@ -123,7 +131,9 @@ To build and test only the platform-independent module (no Minecraft download):
 
 - `common/`: plain Java with no Minecraft code. API client, caching, rate limiting, address validation,
   favorites storage. Covered by unit tests.
-- `fabric/`: the Fabric client mod. Screens, widgets and the multiplayer screen button.
+- `mod/`: the client mod for all loaders. Screens, widgets, the multiplayer screen button and one entrypoint per
+  loader. `mod/build.gradle` is shared; `mod/fabric.gradle`, `neoforge.gradle` and `forge.gradle` add each loader's
+  Gradle plugin (Fabric Loom, ModDevGradle, ForgeGradle 7).
 - `docs/TECHNICAL_DECISIONS.md`: chosen versions, API contract notes, architecture and test results.
 
 ## License

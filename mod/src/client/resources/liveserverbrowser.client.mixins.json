@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "tr.mcapi.mod.client.mixin",${mixin_compatibility}
+	"client": [
+		"ConnectScreenMixin"${extra_mixins}
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
