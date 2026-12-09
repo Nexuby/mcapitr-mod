@@ -43,6 +43,11 @@ def prop(path, key):
     return ""
 
 
+def modrinth_name(name):
+    """Modrinth refuses version names over 64 characters (1.1.0 for 1.21.9-1.21.10 NeoForge was 65)."""
+    return name if len(name) <= 64 else name.replace(" for Minecraft ", " for MC ")
+
+
 def changelog_section(text, version):
     lines, found = [], False
     for line in text.splitlines():
@@ -167,7 +172,7 @@ def main():
                 print(f"   Modrinth: would upload {number}")
             else:
                 data = {
-                    "name": name, "version_number": number, "changelog": changelog, "game_versions": game_versions,
+                    "name": modrinth_name(name), "version_number": number, "changelog": changelog, "game_versions": game_versions,
                     "version_type": "release", "loaders": [modrinth_loader], "featured": False,
                     "project_id": modrinth_id,
                     "dependencies": ([{"project_id": FABRIC_API_MODRINTH_ID, "dependency_type": "required"}]
